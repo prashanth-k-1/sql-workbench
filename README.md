@@ -20,6 +20,17 @@ sql
 
 Running the installer again is safe; it only adds what's missing and updates the app.
 
+## Its own window: SQL.app
+
+The installer also builds **SQL.app**, sql's own window. Open it from Launchpad or Spotlight (type
+“SQL”), or run `sql --app`. You don't need Ghostty, iTerm or Terminal, and inside it you get:
+
+- the hand pointer over buttons, an I-beam over text
+- normal Mac shortcuts: ⌘S save, ⌘R run all, ⌘↵ run statement, ⌘A select all, ⌘C/⌘V/⌘X, ⌘Z undo,
+  ⌘F find, ⌘P practice, ⌘D database, ⌘K connections, ⌘⇧P command palette, ⌘/ keyboard shortcuts
+- ⌘+ / ⌘− / ⌘0 to make the text bigger or smaller
+- full-screen, a remembered window size, and the menu bar listing every command
+
 ## What you get
 
 **Writing and running SQL**
@@ -57,6 +68,7 @@ Running the installer again is safe; it only adds what's missing and updates the
 |---|---|
 | `sql` | start (opens `~/sql`) |
 | `sql <folder>` / `sql <file.sql>` | open a folder or a file |
+| `sql --app` | open sql in its own window (SQL.app) |
 | `sql --doctor` | check your setup and say how to fix anything missing |
 | `sql --update` | get the newest version |
 | `sql --uninstall` | remove the app (your files and data stay) |
