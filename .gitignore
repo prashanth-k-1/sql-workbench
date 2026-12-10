@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+# personal data never belongs in the repo (it lives in ~/.config/sql-practice)
+connections.json
+history.jsonl
+prefs.json
+snippets.json
+er_layout.json
+snapshots/
+*.sqlite

@@ -1,0 +1,45 @@
+#!/bin/bash
+# sql — terminal SQL workbench. This launcher finds its own install folder, then starts the app.
+#   sql [folder | file.sql | database]   start
+#   sql --update      get the newest version
+#   sql --doctor      check that everything works
+#   sql --version     show the version
+#   sql --uninstall   remove the app (your data in ~/.config/sql-practice is kept)
+
+src="${BASH_SOURCE[0]}"
+while [ -L "$src" ]; do                       # follow the symlink in ~/.local/bin back to the install
+  dir="$(cd -P "$(dirname "$src")" && pwd)"; src="$(readlink "$src")"; [[ $src != /* ]] && src="$dir/$src"
+done
+APP_HOME="$(cd -P "$(dirname "$src")/.." && pwd)"
+PY="$APP_HOME/venv/bin/python"
+
+case "$1" in
+  --version|-v)
+    echo "sql $(cat "$APP_HOME/VERSION" 2>/dev/null)"; exit 0 ;;
+  --doctor)
+    exec "$PY" "$APP_HOME/app/doctor.py" ;;
+  --update)
+    cd "$APP_HOME" || exit 1
+    if [ -d .git ]; then
+      git pull --ff-only || { echo "Update failed (local changes?). Your data is safe."; exit 1; }
+    else
+      echo "This copy wasn't installed with git; run the install command again to update."; exit 1
+    fi
+    "$PY" -m pip install -q --upgrade -r requirements.txt && echo "✓ Updated to $(cat VERSION)"; exit $? ;;
+  --uninstall)
+    read -r -p "Remove sql from $APP_HOME? Your files in ~/sql and data in ~/.config/sql-practice stay. [y/N] " a
+    [[ $a == [yY]* ]] || exit 0
+    rm -f "$HOME/.local/bin/sql"
+    for rc in "$HOME/.zshrc" "$HOME/.bash_profile"; do
+      [ -f "$rc" ] && sed -i '' '/# added by the sql installer/d' "$rc"
+    done
+    rm -rf "$APP_HOME"
+    echo "✓ sql removed. (MySQL itself is untouched: brew uninstall mysql removes it.)"; exit 0 ;;
+  --help|-h)
+    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
+if [ ! -x "$PY" ]; then
+  echo "sql's Python environment is missing. Run the install command again, or: sql --doctor"; exit 1
+fi
+exec "$PY" "$APP_HOME/app/sql_app.py" "$@"
