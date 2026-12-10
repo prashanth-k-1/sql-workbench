@@ -10,3 +10,5 @@ snippets.json
 er_layout.json
 snapshots/
 *.sqlite
+mac/.build/
+mac/build/

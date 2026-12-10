@@ -1,6 +1,7 @@
 #!/bin/bash
 # sql — terminal SQL workbench. This launcher finds its own install folder, then starts the app.
 #   sql [folder | file.sql | database]   start
+#   sql --app         open sql in its own window (SQL.app)
 #   sql --update      get the newest version
 #   sql --doctor      check that everything works
 #   sql --version     show the version
@@ -18,6 +19,10 @@ case "$1" in
     echo "sql $(cat "$APP_HOME/VERSION" 2>/dev/null)"; exit 0 ;;
   --doctor)
     exec "$PY" "$APP_HOME/app/doctor.py" ;;
+  --app)
+    shift
+    if [ -d "$HOME/Applications/SQL.app" ]; then exec open -a "$HOME/Applications/SQL.app" --args "$@"; fi
+    echo "SQL.app isn't installed. Run the install command again (it builds it)."; exit 1 ;;
   --update)
     cd "$APP_HOME" || exit 1
     if [ -d .git ]; then
@@ -25,18 +30,23 @@ case "$1" in
     else
       echo "This copy wasn't installed with git; run the install command again to update."; exit 1
     fi
-    "$PY" -m pip install -q --upgrade -r requirements.txt && echo "✓ Updated to $(cat VERSION)"; exit $? ;;
+    "$PY" -m pip install -q --upgrade -r requirements.txt || exit 1
+    if command -v swift >/dev/null 2>&1 && [ -d "$HOME/Applications/SQL.app" ]; then
+      mac/build-app.sh "$HOME/Applications" >/dev/null 2>&1 && echo "✓ SQL.app rebuilt"
+    fi
+    echo "✓ Updated to $(cat VERSION)"; exit 0 ;;
   --uninstall)
     read -r -p "Remove sql from $APP_HOME? Your files in ~/sql and data in ~/.config/sql-practice stay. [y/N] " a
     [[ $a == [yY]* ]] || exit 0
     rm -f "$HOME/.local/bin/sql"
+    rm -rf "$HOME/Applications/SQL.app"
     for rc in "$HOME/.zshrc" "$HOME/.bash_profile"; do
       [ -f "$rc" ] && sed -i '' '/# added by the sql installer/d' "$rc"
     done
     rm -rf "$APP_HOME"
     echo "✓ sql removed. (MySQL itself is untouched: brew uninstall mysql removes it.)"; exit 0 ;;
   --help|-h)
-    sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 
 if [ ! -x "$PY" ]; then

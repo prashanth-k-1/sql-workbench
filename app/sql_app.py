@@ -456,6 +456,7 @@ class SqlPractice(App):
         Binding("f6,alt+j", "search_objects", "Search objects", key_display="F6", priority=True),
         Binding("f1", "toggle_help", "Context help", show=False, priority=True),
         Binding("alt+p,pi", "practice", "Practice", key_display="⌥P", show=False, priority=True),
+        Binding("f12", "show_keys", "Keys", show=False),
         Binding("f2", "practice_check", "Check answer", show=False, priority=True),
         Binding("alt+shift+r", "run_new", "Run new statements", show=False, priority=True),
         Binding("alt+up", "prev_command", "Previous command", show=False, priority=True),
@@ -1394,6 +1395,10 @@ class SqlPractice(App):
                     return
             self.call_from_thread(ready)
         self.run_worker(prepare, thread=True, group="practice-open")
+
+    def action_show_keys(self) -> None:
+        import shortcuts
+        self.push_screen(shortcuts.KeysScreen())
 
     def action_practice_check(self) -> None:
         panel = self.query_one("#practice", PracticePanel)

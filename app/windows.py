@@ -22,6 +22,8 @@ def command(profile_id: str, root: str | Path) -> list[str]:
 
 def terminal() -> str:
     t = os.environ.get("TERM_PROGRAM", "")
+    if t == "SQLApp" and os.environ.get("SQL_APP_BUNDLE"):
+        return "sqlapp"
     if t == "iTerm.app":
         return "iterm"
     if t.lower() == "ghostty" or os.environ.get("GHOSTTY_RESOURCES_DIR"):
@@ -44,6 +46,8 @@ def launch_args(profile_id: str, root: str | Path, kind: str | None = None) -> l
     if kind == "iterm":
         return ["osascript", "-e", f'tell application "iTerm" to create window with default profile command {_osa(line)}',
                 "-e", 'tell application "iTerm" to activate']
+    if kind == "sqlapp":
+        return ["open", "-n", os.environ["SQL_APP_BUNDLE"], "--args", "--run"] + cmd
     if kind == "ghostty":
         return ["open", "-na", "Ghostty", "--args", "-e"] + cmd
     if kind == "wezterm":

@@ -84,8 +84,13 @@ def main() -> int:
     print(f"\n{B}Terminal{X}")
     term = os.environ.get("TERM_PROGRAM", "unknown")
     ok(f"{term} · {shutil.get_terminal_size().columns}×{shutil.get_terminal_size().lines}")
-    if term == "Apple_Terminal":
-        warn("macOS Terminal: works fine; for the hand pointer over buttons and smoother colours try Ghostty or iTerm2")
+    app = Path.home() / "Applications/SQL.app"
+    if term == "SQLApp":
+        ok("running inside SQL.app (hand pointer, ⌘ shortcuts and ⌘+/⌘− zoom all work)")
+    elif app.exists():
+        ok(f"SQL.app is installed ({app}) — open it from Launchpad/Spotlight, or run: sql --app")
+    else:
+        warn("SQL.app (sql's own window) isn't installed", "run the installer again")
     if shutil.get_terminal_size().columns < 100:
         warn("window is narrow — make it wider (or ⌘−) so every button fits")
 

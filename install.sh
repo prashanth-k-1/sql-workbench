@@ -90,7 +90,7 @@ step "The sql app"
 mkdir -p "$(dirname "$PREFIX")"
 if [ -n "${SQL_FROM:-}" ]; then
   rm -rf "$PREFIX.new" && mkdir -p "$PREFIX.new"
-  (cd "$SQL_FROM" && tar --exclude venv --exclude .git --exclude __pycache__ -cf - .) | (cd "$PREFIX.new" && tar -xf -)
+  (cd "$SQL_FROM" && tar --exclude venv --exclude .git --exclude __pycache__ --exclude .build --exclude build -cf - .) | (cd "$PREFIX.new" && tar -xf -)
   [ -d "$PREFIX/venv" ] && mv "$PREFIX/venv" "$PREFIX.new/venv"
   rm -rf "$PREFIX" && mv "$PREFIX.new" "$PREFIX"
   ok "copied from $SQL_FROM"
@@ -132,7 +132,26 @@ for rc in "$HOME/.zshrc" "$HOME/.bash_profile"; do
 done
 ok "added ~/.local/bin to your PATH"
 
-# ---------- 7. First-run setup ----------
+# ---------- 7. SQL.app: sql's own window ----------
+step "SQL.app (sql's own window — no other terminal needed)"
+if ! command -v swift >/dev/null 2>&1; then
+  note "Apple's Command Line Tools are needed to build it — installing (a window may pop up; click Install)"
+  xcode-select --install >/dev/null 2>&1 || true
+  for _ in $(seq 1 120); do command -v swift >/dev/null 2>&1 && break; sleep 5; done
+fi
+if command -v swift >/dev/null 2>&1; then
+  printf "  … building (first time takes a couple of minutes)\n"
+  mkdir -p "$HOME/Applications"
+  if "$PREFIX/mac/build-app.sh" "$HOME/Applications" >/dev/null 2>&1; then
+    ok "~/Applications/SQL.app — find it in Launchpad or Spotlight (type SQL)"
+  else
+    note "SQL.app didn't build; sql still works in any terminal. (sql --doctor shows details)"
+  fi
+else
+  note "skipped (no Command Line Tools); sql works in any terminal"
+fi
+
+# ---------- 8. First-run setup ----------
 step "First-run setup"
 mkdir -p "$HOME/sql"
 if [ ! -f "$HOME/sql/welcome.sql" ]; then
@@ -157,6 +176,6 @@ ok "your SQL files live in ~/sql (welcome.sql is a starting point)"
 "$PREFIX/venv/bin/python" "$PREFIX/app/doctor.py" | sed -n '/Tools/,$p' | head -20
 
 printf "\n${G}${B}✓ sql is installed.${X}\n\n"
-printf "  Open a ${B}new${X} Terminal window (or run: ${B}export PATH=\"\$HOME/.local/bin:\$PATH\"${X}) and type:\n\n"
+printf "  Open ${B}SQL${X} from Launchpad/Spotlight (its own window), or in a ${B}new${X} Terminal window (or run: ${B}export PATH=\"\$HOME/.local/bin:\$PATH\"${X}) and type:\n\n"
 printf "      ${B}sql${X}\n\n"
 printf "  ${D}sql --doctor  checks your setup · sql --update  gets new versions · sql --uninstall  removes it${X}\n\n"
