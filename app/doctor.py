@@ -17,7 +17,7 @@ G, Y, R, D, B, X = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[1m", "\0
 problems = 0
 
 
-def ok(msg: str) -> None:
+def ok(msg: str, _fix: str = "") -> None:
     print(f"  {G}✓{X} {msg}")
 
 

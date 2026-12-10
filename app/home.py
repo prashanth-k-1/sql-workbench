@@ -200,9 +200,14 @@ class HomeScreen(Screen[dict | None]):
             yield Static("", classes="spring")
             yield Static(Text(f"{n} connection{'s' if n != 1 else ''}", style=MUTED), id="home-count")
         with Vertical(id="home-welcome"):
-            yield Static(Text("Welcome back", style=f"bold {TXT}"))
+            import editor_tools as _et
+            first = not _et.HISTORY.exists()
+            yield Static(Text("Welcome to sql 👋" if first else "Welcome back", style=f"bold {TXT}"))
             yield Static(Text("Pick a connection to open it — MySQL, PostgreSQL, SQL Server or SQLite. Your files, results and tools "
                               "open on that server.", style=MUTED))
+            if first:
+                yield Static(Text("New here? Press Enter to connect, open welcome.sql on the left, and press ⌥P any time "
+                                  "for practice exercises. ⌨ Keys at the bottom lists every shortcut.", style=MUTED))
         with Vertical(id="home-body"):
             with Horizontal(id="home-head"):
                 yield Static(Text.assemble(("Connections", f"bold {TXT}")), id="home-title")
