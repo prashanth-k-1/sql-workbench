@@ -162,6 +162,7 @@ Screen {{ background: {NAVY_BG}; color: {TEXT}; }}
 #topbar Static {{ width: auto; height: 1; }}
 #topbar .sep {{ color: {LINE}; padding: 0 2; }}
 #t-brand {{ text-style: bold; }}
+#topbar .spring {{ width: 1fr; }}
 #t-conn {{ color: {BLUE}; }}
 #t-folder {{ color: {MINT}; }}
 

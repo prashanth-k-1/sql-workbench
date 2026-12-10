@@ -49,10 +49,12 @@ def items_for(data: tuple) -> tuple[str, list[tuple[str, str]]]:
         return f"Database {d}", [
             ("set_db", "● Set as current database"),
             ("copy", "⧉ Copy to clipboard ▸"), ("send", "✎ Send to SQL editor ▸"),
-            ("new_table", "＋ Create table…"), ("er", "◇ ER diagram"),
-            ("dump", "⤓ Dump to disk (backup)…"), ("search", "🔍 Search objects…"),
-            ("search_data", "🔎 Search table data…"),
-            ("refresh", "↻ Refresh all"), ("drop_db", "✕ Drop database…")]
+            ("new_table", "＋ New table…"), ("new_view", "＋ New view…"),
+            ("new_proc", "＋ New stored procedure / function / trigger / event…"),
+            ("er", "◇ ER diagram"), ("reverse", "⟲ Reverse engineer to a model"),
+            ("import", "⇪ Import CSV…"), ("dump", "⤓ Backup to .sql…"), ("restore", "⤒ Restore from .sql…"),
+            ("search", "🔍 Search objects…   F6"), ("search_data", "🔎 Search table data…"),
+            ("refresh", "↻ Refresh"), ("drop_db", "✕ Delete database…")]
     if kind == "table":
         return f"Table {data[2]}", [
             ("select_rows", "▶ Select rows (first 1000)"), ("open", "▦ Open table (inspector / data)"),
@@ -137,6 +139,16 @@ def act(app, data: tuple, key: str) -> None:
         app.notify(f"Now using {data[1]}")
     elif key in ("new_table", "er", "drop_db", "refresh"):
         app.post_db_node((key, data[1]) if key != "refresh" else ("refresh",))
+    elif key in ("reverse", "import", "restore"):
+        app.post_db_node((key, data[1]))
+    elif key == "new_view":
+        app.post_db_node(("new_object", data[1], "VIEW"))
+    elif key == "new_proc":
+        from editor_tools import PickScreen
+        from workbench import OBJECT_KINDS
+        kinds = [(k, f"{icon} {label}") for k, (icon, label) in OBJECT_KINDS.items() if k != "VIEW"]
+        app.push_screen(PickScreen("Create what?", kinds),
+                        lambda k: k and app.post_db_node(("new_object", data[1], k)))
     elif key == "dump":
         app.post_db_node(("backup", data[1]))
     elif key == "search":

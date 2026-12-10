@@ -508,22 +508,17 @@ class SqlPractice(App):
         self.stop_requested = False
 
     # ----- layout -----
-    FOOT = [("🏠", "Home", "home", "⌥G"), ("📄", "New", "new", "⌥N"), ("📂", "Open", "open", "⌥O"),
-            ("💾", "Save", "save", "⌥S"), ("⛁", "Database", "database", "⌥D"),
-            ("🔗", "Connections", "connections", "⌥K"), ("⇆", "Files/DB", "toggle_sidebar", "⌥T"),
-            ("◫", "Focus", "toggle_focus", "⌥L"), ("✕", "Close tab", "close_tab", "⌥W")]
+    FOOT = [("🏠", "Home", "home", "⌥G"), ("💾", "Save", "save", "⌥S"),
+            ("⛁", "Database", "database", "⌥D"), ("🔗", "Connections", "connections", "⌥K")]
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="topbar"):
-            yield Static(Text.assemble(("⛁ ", design.ORANGE), ("SQL Practice", "bold")), id="t-brand")
+            yield Static(Text.assemble(("⛁ ", design.ORANGE), ("sql", "bold")), id="t-brand")
             yield Static("│", classes="sep")
             yield Static(id="t-conn")
-            yield Static("│", classes="sep")
             yield Static(id="t-db")
-            yield Static("│", classes="sep")
+            yield Static("", classes="spring")
             yield Static(id="t-tx")
-            yield Static("│", classes="sep")
-            yield Static(id="t-folder")
         with Horizontal(id="main"):
             with TabbedContent(id="sidebar"):
                 with TabPane("📁 Files", id="files-tab"):
@@ -602,7 +597,6 @@ class SqlPractice(App):
                 yield Button(f"{icon} {label}", id=f"f-{action}", compact=True, tooltip=f"{label}  ({key})")
             yield Static("", classes="spring")
             yield Button("⌨ Keys", id="f-keys", compact=True, tooltip="Every keyboard shortcut")
-            yield Button("⌘ Palette ^P", id="f-palette", compact=True, tooltip="Search every command (Ctrl+P)")
             yield Button("⎋ Quit ⌥Q", id="f-quit_app", compact=True, tooltip="Quit  (⌥Q)")
 
     @on(Button.Pressed, "#footbar Button")
@@ -638,6 +632,7 @@ class SqlPractice(App):
              "b-rollback": ("↶ Rollback", "↶ Rollback", "↶ Rollback", "↶"),
              "b-more": ("☰ More", "☰ More", "☰ More", "☰")}
     AUTO_LABELS = ("Auto-commit", "Auto-commit", "Auto", "")
+    EDBAR_HIDDEN = ("b-new",)   # Run new and Auto-commit live in ☰ More
 
     def fit_edbar(self, level: int = 0) -> None:
         """Longest toolbar labels that fit (Practice and More must never fall off the end).
@@ -651,11 +646,18 @@ class SqlPractice(App):
             try:
                 btn = self.query_one(f"#{bid}", Button)
                 btn.label = labels[min(level, 3)]
-                btn.display = not (level >= 4 and bid in ("b-format", "b-explain", "b-new", "b-stop"))
+                if bid in ("b-commit", "b-rollback"):
+                    continue
+                btn.display = (bid not in self.EDBAR_HIDDEN
+                               and not (bid == "b-stop" and btn.disabled)
+                               and not (level >= 4 and bid in ("b-format", "b-explain")))
             except Exception:
                 pass
         try:
-            self.query_one("#limit").display = level == 0
+            self.query_one("#limit").display = False
+            self.query_one("#b-auto").display = False
+            for v in self.query("#edbar .vsep"):
+                v.display = False
             self.update_tx()
         except Exception:
             pass
@@ -667,8 +669,6 @@ class SqlPractice(App):
             try:
                 edge = self.query_one("#b-more").region.right
                 limit_ = bar.content_region.right
-                if level == 0:
-                    edge = max(edge, self.query_one("#limit").region.right)
             except Exception:
                 return
             if edge > limit_ and level < 4:
@@ -693,7 +693,7 @@ class SqlPractice(App):
             self.query_one("#findbar").display = False
         self.query_one("#practice").display = False
         self.query_one("#nofile").display = not on
-        self.query_one("#filebar").display = on
+        self.query_one("#filebar").display = False
         self.editor.display = on
 
     # ----- the terminal's own blinking line cursor (instead of a drawn block) -----
@@ -795,7 +795,7 @@ class SqlPractice(App):
         else:
             self.query_one("#tree").focus()
         self.out.write(Text.assemble(("● ", design.GREEN),
-                                     "Ready. Pick a file on the left, ⌥N for a new one, ⌥O to open from Finder."))
+                                     "Ready."))
         if self.show_home:
             self.action_home(first=True)
 
@@ -839,9 +839,8 @@ class SqlPractice(App):
 
     def update_bars(self) -> None:
         icon = engines.ICONS[engines.engine(dbx.ACTIVE)] if not engines.is_mysql(dbx.ACTIVE) else "💻"
-        self.query_one("#t-conn", Static).update(f"{icon} {dbx.ACTIVE['name']}")
-        self.query_one("#t-db", Static).update(Text.assemble("⛁ database: ", (self.db or "none — ⌥D picks one", f"bold {design.ORANGE}")))
-        self.query_one("#t-folder", Static).update(f"📁 folder: {short(self.root)}")
+        self.query_one("#t-conn", Static).update(Text(f"{icon} {dbx.ACTIVE['name']}  ›  ", style=design.MUTED))
+        self.query_one("#t-db", Static).update(Text(self.db or "no database — ⌥D picks one", style=f"bold {design.ORANGE}"))
         if self.current:
             dirty = self.editor.text != self.saved_text
             mark = "  [yellow]● unsaved[/yellow]" if dirty else "  [green]✓ saved[/green]"
@@ -1324,6 +1323,7 @@ class SqlPractice(App):
                 return
         self.stop_requested = False
         self.query_one("#b-stop", Button).disabled = False
+        self.query_one("#b-stop", Button).display = True
         self.set_status(Text("⏳ running…", style="yellow"))
         self.run_sql(sql, what, base_line, self.query_one("#limit", Select).value, as_text, run_new, snap)
 
@@ -1722,6 +1722,7 @@ class SqlPractice(App):
             ("§run", "Run"),
             ("run_new", "⤼ Run new statements only (skip ones that already worked)   ⇧⌥R"),
             ("as_text", "▤ Run — results as text (like the mysql client)"),
+            ("autocommit", f"{on_(self.autocommit)} Auto-commit (save every change at once)"),
             ("stop_err", f"{on_(self.stop_on_error)} Stop on error (don't run the rest after a failing statement)"),
             ("limit", f"≡ Rows shown per result: {limit or 'all'}"),
             ("forget", "⟲ Forget what ran OK in this file (Run new runs everything again)"),
@@ -1755,6 +1756,8 @@ class SqlPractice(App):
         def picked(k) -> None:
             if k == "run_new":
                 self.action_run_new()
+            elif k == "autocommit":
+                self.action_toggle_autocommit()
             elif k == "as_text":
                 self.action_run_as_text()
             elif k == "stop_err":
@@ -1962,8 +1965,8 @@ class SqlPractice(App):
             tx.update(Text(" TX OPEN ", style=f"bold {design.ON_ACCENT} on {design.ORANGE}"))
             tx.tooltip = "A transaction is open: changes are not saved until ✓ Commit (↶ Rollback undoes them)."
         elif self.autocommit:
-            tx.update(Text(" AUTO-COMMIT ON ", style=f"bold {design.GREEN} on #1E3A2C"))
-            tx.tooltip = "No transaction is open. Every statement is saved at once."
+            tx.update("")
+            tx.tooltip = None
         else:
             tx.update(Text(" AUTO-COMMIT OFF ", style=f"bold {design.YELLOW} on #3A3220"))
             tx.tooltip = "Auto-commit is off: your next change starts a transaction; press ✓ Commit to save."
@@ -1975,6 +1978,9 @@ class SqlPractice(App):
         b.label = (("☑ " if self.autocommit else "☐ ") + self.AUTO_LABELS[min(lvl, 3)]).strip()
         self.query_one("#b-commit", Button).disabled = not self.in_tx
         self.query_one("#b-rollback", Button).disabled = not self.in_tx
+        # Commit / Rollback only appear while they can do something
+        self.query_one("#b-commit", Button).display = self.in_tx
+        self.query_one("#b-rollback", Button).display = self.in_tx
 
     @on(Button.Pressed, "#b-auto")
     def action_toggle_autocommit(self) -> None:
@@ -2028,6 +2034,7 @@ class SqlPractice(App):
 
     async def show_results(self, msgs, sets, what: str, took: float, errors: int, new_db) -> None:
         self.query_one("#b-stop", Button).disabled = True
+        self.query_one("#b-stop", Button).display = False
         log = self.out
         log.clear()
         log.write(Text(f"▶ Ran {what} on {self.db or '(no database)'} · {dbx.ACTIVE['name']}", style="bold yellow"))
@@ -2244,8 +2251,15 @@ class SqlPractice(App):
             return
         if kind == "gcol":
             return
+        if kind == "db_menu":
+            import dbmenu
+            dbmenu.open_menu(self, ("db", rest[0]))
+            return
+        if kind == "tools":
+            self.tools_menu()
+            return
         if not engines.is_mysql(dbx.ACTIVE) and kind not in (
-                "db", "refresh", "connections", "window", "scripting", "plugins", "models", "migrate"):
+                "db", "refresh", "connections", "window", "scripting", "plugins", "models", "migrate", "search"):
             self.need_mysql("That tool")
             return
         if kind == "db":
@@ -2320,6 +2334,29 @@ class SqlPractice(App):
             self.refresh_db_tree()
         elif kind == "search":
             self.action_search_objects()
+
+    def tools_menu(self) -> None:
+        """Everything that used to be listed at the bottom of the Database sidebar."""
+        items = [("§db", "Databases"),
+                 ("search", "🔍 Search objects…   F6"),
+                 ("compare", "⇄ Compare databases"),
+                 ("migrate", "⇪ Migrate from SQLite, CSV, PostgreSQL, SQL Server…"),
+                 ("backups", "⤓ Backup & restore"),
+                 ("models", "📐 Models (design offline)…"),
+                 ("§server", "Server"),
+                 ("server", "⚙ Server status & users"),
+                 ("logs", "📜 Server logs"),
+                 ("dashboard", "📈 Performance dashboard"),
+                 ("reports", "📊 Performance reports"),
+                 ("variables", "🎛 Server variables"),
+                 ("§conn", "Connections"),
+                 ("connections", "🔌 Connections…   ⌥K"),
+                 ("window", "🪟 Open a connection in a new window…"),
+                 ("§more", "More"),
+                 ("scripting", "🐍 Scripting shell"),
+                 ("plugins", "🧩 Plugins…"),
+                 ("refresh", "↻ Refresh the sidebar")]
+        self.push_screen(et.PickScreen("🧰 Tools", items), lambda k: k and self.post_db_node((k,)))
 
     def table_refs(self, database: str) -> list[str]:
         out = []

@@ -480,13 +480,10 @@ class DbTree(Tree):
                 if (d, schema) in expanded or schema == engines.default_schema(eng) or len(cat) == 1:
                     sn.expand()
             dn.expand()
-        self.root.add_leaf(Text("↻ Refresh", style="dim"), data=("refresh",))
-        self.root.add_leaf(Text("🔌 Connections… (⌥K)", style="blue"), data=("connections",))
-        self.root.add_leaf(Text("🪟 Open a connection in a new window…", style="blue"), data=("window",))
-        self.root.add_leaf(Text("🐍 Scripting shell", style="blue"), data=("scripting",))
-        self.root.add_leaf(Text("ⓘ Server pages, EXPLAIN and ER are MySQL tools", style="dim"))
+        self.root.add_leaf(Text("🧰 Tools…", style="dim"), data=("tools",))
 
     def rebuild(self, current_db: str) -> None:
+        import design
         import engines
         if not engines.is_mysql(db.ACTIVE):
             self.current_db = current_db
@@ -526,15 +523,14 @@ class DbTree(Tree):
         for s, t, c, ty, key in colrows:
             cols.setdefault((s, t), []).append((c, ty, key))
 
-        self.root.add_leaf(Text("🔍 Search objects…  F6", style="blue"), data=("search",))
         for d in dbs:
-            mark = Text(" ● in use", style="green") if d == current_db else Text("")
-            dn = self.root.add(Text.assemble(("🗄  ", ""), (d, "bold"), mark), data=("db", d))
+            here = d == current_db
+            dn = self.root.add(Text.assemble(("🗄  ", ""), (d, f"bold {design.ORANGE}" if here else "bold"),
+                                             (" ●", "green") if here else ""), data=("db", d))
             for s, t, ty in tabrows:
                 if s != d or ty == "VIEW":
                     continue
-                icon = "▦ "
-                tn = dn.add(Text.assemble((icon, "cyan"), t), data=("table", d, t))
+                tn = dn.add(Text.assemble(("▦ ", "cyan"), t), data=("table", d, t))
                 for c, cty, key in cols.get((d, t), []):
                     ref = fk.get((d, t, c))
                     tag = ("PK ", "yellow") if key == "PRI" else (("FK ", "magenta") if ref else ("   ", ""))
@@ -543,9 +539,10 @@ class DbTree(Tree):
                                 data=("col", d, t, c))
                 if ("table", d, t)[1:] in expanded:
                     tn.expand()
-            dn.add_leaf(Text("＋ New table…", style="green"), data=("new_table", d))
             for kind, (icon, label) in OBJECT_KINDS.items():
                 names = objects.get((d, kind), [])
+                if not names:          # empty folders are noise; create them from the database's ⋯ menu
+                    continue
                 fn = dn.add(Text.assemble((icon + " ", "cyan"), label, (f" ({len(names)})", "dim")),
                             data=("folder", d, kind))
                 for name, info in names:
@@ -554,29 +551,12 @@ class DbTree(Tree):
                 fn.add_leaf(Text(f"＋ New {kind.lower()}…", style="green"), data=("new_object", d, kind))
                 if (d, kind) in expanded:
                     fn.expand()
-            dn.add_leaf(Text("◇ ER diagram", style="blue"), data=("er", d))
-            dn.add_leaf(Text("⟲ Reverse engineer to model", style="blue"), data=("reverse", d))
-            dn.add_leaf(Text("⇪ Import CSV…", style="blue"), data=("import", d))
-            dn.add_leaf(Text("⤓ Backup to .sql…", style="blue"), data=("backup", d))
-            dn.add_leaf(Text("⤒ Restore from .sql…", style="blue"), data=("restore", d))
-            dn.add_leaf(Text("🗑 Delete database…", style="red"), data=("drop_db", d))
-            if (d,) in expanded or d == current_db:
+            dn.add_leaf(Text("＋ New table…", style="dim green"), data=("new_table", d))
+            dn.add_leaf(Text("⋯ More…", style="dim"), data=("db_menu", d))
+            if (d,) in expanded or here:
                 dn.expand()
-        self.root.add_leaf(Text("＋ New database…", style="green"), data=("new_db",))
-        self.root.add_leaf(Text("⚙ Server status & users", style="blue"), data=("server",))
-        self.root.add_leaf(Text("📜 Server logs", style="blue"), data=("logs",))
-        self.root.add_leaf(Text("📐 Models (design offline)…", style="blue"), data=("models",))
-        self.root.add_leaf(Text("⇄ Compare databases", style="blue"), data=("compare",))
-        self.root.add_leaf(Text("⇪ Migrate from SQLite, CSV, PostgreSQL, SQL Server…", style="blue"), data=("migrate",))
-        self.root.add_leaf(Text("⤓ Backup & restore", style="blue"), data=("backups",))
-        self.root.add_leaf(Text("📈 Performance dashboard", style="blue"), data=("dashboard",))
-        self.root.add_leaf(Text("📊 Performance reports", style="blue"), data=("reports",))
-        self.root.add_leaf(Text("🎛 Server variables", style="blue"), data=("variables",))
-        self.root.add_leaf(Text("🔌 Connections… (⌥K)", style="blue"), data=("connections",))
-        self.root.add_leaf(Text("🪟 Open a connection in a new window…", style="blue"), data=("window",))
-        self.root.add_leaf(Text("🐍 Scripting shell", style="blue"), data=("scripting",))
-        self.root.add_leaf(Text("🧩 Plugins…", style="blue"), data=("plugins",))
-        self.root.add_leaf(Text("↻ Refresh", style="dim"), data=("refresh",))
+        self.root.add_leaf(Text("＋ New database…", style="dim green"), data=("new_db",))
+        self.root.add_leaf(Text("🧰 Tools…", style="dim"), data=("tools",))
         if cursor_data:
             for n in self._all_nodes():
                 if n.data == cursor_data:
