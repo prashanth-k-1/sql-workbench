@@ -7,6 +7,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="$(cd "$HERE/../app" && pwd)"
 PY="${PYTHON:-$( [ -x "$HERE/../venv/bin/python" ] && echo "$HERE/../venv/bin/python" || echo python3 )}"
+case "$PY" in */*) [[ $PY == /* ]] || PY="$PWD/$PY" ;; esac      # the cases run from a scratch folder
 MYSQL="${MYSQL:-mysql -h 127.0.0.1 -uroot}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/sql-tests.XXXXXX")"
 CASES="${*:-$(cd "$HERE" && ls case_*.py | sed 's/case_//; s/\.py$//' | tr '\n' ' ')}"

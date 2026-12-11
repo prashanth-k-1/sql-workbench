@@ -13,12 +13,19 @@ class SqlWorkbench < Formula
 
   def install
     libexec.install Dir["*"]
-    python = Formula["python@3.13"].opt_bin/"python3.13"
-    system python, "-m", "venv", libexec/"venv"
-    system libexec/"venv/bin/python", "-m", "pip", "install", "--no-cache-dir", "-q",
-           "-r", libexec/"requirements.txt"
     chmod 0755, libexec/"bin/sql"
+    # The Python libraries live in var/, outside the keg: Homebrew rewrites the libraries inside a keg
+    # after install, and some wheels' libraries (psycopg's) can't be rewritten.
+    (libexec/"venv").make_symlink var/"sql-workbench/venv"
     bin.install_symlink libexec/"bin/sql"
+  end
+
+  def post_install
+    venv = var/"sql-workbench/venv"
+    rm_r venv if venv.exist?
+    venv.dirname.mkpath
+    system Formula["python@3.13"].opt_bin/"python3.13", "-m", "venv", venv
+    system venv/"bin/python", "-m", "pip", "install", "--no-cache-dir", "-q", "-r", libexec/"requirements.txt"
   end
 
   def caveats
@@ -27,6 +34,7 @@ class SqlWorkbench < Formula
       It works with MySQL, PostgreSQL, SQL Server and SQLite. The practice course runs on a built-in
       SQLite lab if there's no MySQL server. For a local MySQL server:
         brew install mysql && brew services start mysql
+      Its Python libraries are in #{var}/sql-workbench (remove that folder after brew uninstall).
       SQL.app (sql's own Mac window) comes with the one-command installer instead:
         https://github.com/prashanth-k-1/sql-workbench#install-one-command
     EOS

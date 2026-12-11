@@ -30,7 +30,7 @@ jobs:
           python -m venv venv
           venv/bin/pip install -q -r requirements.txt
       - name: Run the test cases
-        run: PYTHON=venv/bin/python tests/run.sh
+        run: PYTHON="$PWD/venv/bin/python" tests/run.sh
 
   install-linux:
     name: One-command install (fresh Ubuntu)
