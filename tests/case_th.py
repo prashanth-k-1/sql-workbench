@@ -26,13 +26,15 @@ async def main():
         t=[x for x in scr.query(Tile) if "Broken" in x.profile["name"]][0]; print("note", t.note, "|", t.render().plain[-60:], t.size, t.outer_size, t.styles.height, t.styles.padding, t.styles.border)
         shot(app,"H2")
         if not isinstance(app.screen, HomeScreen): fails.append("bad conn left home")
-        await pilot.press("left"); await pilot.pause(0.1)
-        await pilot.press("enter"); await pilot.pause(1.5)
-        print("screen now", type(app.screen).__name__, dbx.ACTIVE["name"])
+        sock=[x for x in scr.query(Tile) if x.profile["method"]=="socket"][0]; sock.focus(); await pilot.pause(0.1)
+        await pilot.press("enter"); await pilot.pause(2.5)
+        print("screen now", type(app.screen).__name__, dbx.ACTIVE["name"], "| socket", sock.profile.get("socket"), "| note", sock.note)
         if dbx.ACTIVE["method"]!="socket": fails.append("socket profile not active")
         await pilot.pause(0.5)
         shot(app,"H3")
         # reopen with click on t-conn
+        if isinstance(app.screen, HomeScreen):
+            print("FAILS", fails + ["socket connect stayed on home"]); return
         await pilot.click("#t-conn"); await pilot.pause(0.5)
         print("after click", type(app.screen).__name__)
         if not isinstance(app.screen, HomeScreen): fails.append("t-conn click didn't open home")

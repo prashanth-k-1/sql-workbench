@@ -26,7 +26,7 @@ for t in $CASES; do
   fails="$(grep -a '^FAILS' "out-$t.txt" | tail -1)"
   if [ -n "$fails" ]; then ok=$([ $code -eq 0 ] && [ "$fails" = "FAILS []" ] && echo y)
   else ok=$([ $code -eq 0 ] && [ "$(grep -ac Traceback "out-$t.txt")" = 0 ] && echo y); fi
-  if [ "$ok" = y ]; then echo "✓ $t"; else echo "✗ $t (exit $code) ${fails}"; tail -15 "out-$t.txt" | sed 's/^/    /'; FAILED+=("$t"); fi
+  if [ "$ok" = y ]; then echo "✓ $t"; else echo "✗ $t (exit $code) ${fails}"; tail -40 "out-$t.txt" | sed 's/^/    /'; FAILED+=("$t"); fi
 done
 # leave the server as we found it
 for d in $($MYSQL -N -e "SHOW DATABASES" | grep -E '^(zz_|sql_practice_lab$|playground$)'); do
