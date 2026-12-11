@@ -140,8 +140,7 @@ def navy_code_theme() -> None:
 
 
 # per-button colours: (id, colour)
-EDBAR_COLOURS = [("b-stmt", MINT), ("b-new", MINT), ("b-explain", BLUE), ("b-format", TEXT),
-                 ("b-practice", YELLOW)]
+EDBAR_COLOURS = []         # one accent (▶ Run); every other button is calm and neutral
 FOOT_COLOURS = []          # the bottom bar is one calm colour; the hover shows the accent
 
 
@@ -191,9 +190,9 @@ Underline > .underline--bar {{ background: {LINE}; color: {ORANGE}; }}
 #filetabs Underline > .underline--bar {{ color: {YELLOW}; }}
 
 #side-title {{ color: {MUTED}; padding: 0 1; height: 2; content-align: left middle; }}
-#side-head {{ height: 4; padding: 1 1 0 1; }}
-#side-head #b-newfile {{ width: 1fr; height: 3; color: {GREEN}; background: {NAVY_RAISED};
-    border-top: tall #343846; border-bottom: tall #101115; text-style: bold; }}
+#side-head {{ height: 2; padding: 1 1 0 1; }}
+#side-head #b-newfile {{ width: 1fr; height: 1; color: {GREEN}; background: {NAVY_RAISED}; border: none;
+    text-style: bold; }}
 #side-head #b-newfile:hover {{ background: #303441; }}
 DirectoryTree, DbTree, Tree {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 DirectoryTree > .directory-tree--folder {{ color: {ORANGE}; text-style: bold; }}
@@ -209,11 +208,11 @@ Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 50%; }}
 #filebar {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; color: {MUTED}; }}
 #editor {{ background: {NAVY_PANEL}; }}
 
-#edbar {{ height: 5; background: {NAVY_PANEL}; border-top: solid {LINE}; padding: 1 1 0 1; }}
-#edbar Button {{ height: 3; width: auto; min-width: 4; margin: 0 1 0 0; padding: 0 2; background: {NAVY_RAISED};
-                 border-top: tall #343846; border-bottom: tall #101115; color: {TEXT}; text-style: bold; }}
-#edbar Button:hover {{ background: {NAVY_RAISED}; }}
-#edbar #b-run {{ background: {ORANGE}; color: {ON_ACCENT}; border-top: tall #FFA448; border-bottom: tall #B5651A; }}
+#edbar {{ height: 2; background: {NAVY_PANEL}; border-top: solid {LINE}; padding: 0 1; }}
+#edbar Button {{ height: 1; width: auto; min-width: 4; margin: 0 1 0 0; padding: 0 2; background: {NAVY_RAISED};
+                 border: none; color: {TEXT}; text-style: none; }}
+#edbar Button:hover {{ background: #303441; }}
+#edbar #b-run {{ background: {ORANGE}; color: {ON_ACCENT}; border: none; text-style: bold; }}
 #edbar #b-run:hover {{ background: #FFA448; }}
 #edbar #b-stop {{ background: #3A2226; color: {RED}; }}
 #edbar #b-stop:disabled {{ background: #251D20; color: #7A4A4E; text-opacity: 100%; }}
@@ -227,10 +226,10 @@ Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 50%; }}
 RichLog {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 
 /* ---------- bottom bar ---------- */
-#footbar {{ height: 5; background: {NAVY_BG}; border-top: solid {LINE}; padding: 1 1 0 1; }}
-#footbar Button {{ height: 3; width: auto; min-width: 4; padding: 0 2; margin: 0 1 0 0; background: {NAVY_RAISED};
-                   border-top: tall #343846; border-bottom: tall #101115; color: {TEXT}; text-style: none; }}
-#footbar Button:hover {{ color: {ORANGE}; background: {NAVY_RAISED}; }}
+#footbar {{ height: 2; background: {NAVY_BG}; border-top: solid {LINE}; padding: 0 1; }}
+#footbar Button {{ height: 1; width: auto; min-width: 4; padding: 0 2; margin: 0 1 0 0; background: {NAVY_RAISED};
+                   border: none; color: {TEXT}; text-style: none; }}
+#footbar Button:hover {{ color: {ORANGE}; background: #303441; }}
 #footbar Button {{ color: {MUTED}; }}
 #footbar #f-quit_app:hover {{ color: {RED}; }}
 #keys-dialog {{ width: 144; max-width: 96%; max-height: 92%; }}
@@ -268,7 +267,7 @@ SelectionList {{ background: {NAVY_PANEL}; }}
 SelectionList > .selection-list--button {{ color: {NAVY_PANEL}; background: {LINE}; }}
 SelectionList > .selection-list--button-selected {{ color: {ON_ACCENT}; background: {MINT}; }}
 OptionList {{ background: {NAVY_PANEL}; color: {TEXT}; }}
-OptionList > .option-list--option-highlighted {{ background: {ORANGE_SOFT}; color: {TEXT}; }}
+OptionList > .option-list--option-highlighted {{ background: #343A48; color: {TEXT}; text-style: bold; }}
 Select > SelectOverlay {{ background: {NAVY_PANEL}; }}
 SelectCurrent {{ background: {NAVY_RAISED}; color: {TEXT}; }}
 Input {{ background: #121317; color: {TEXT}; border: tall {LINE}; }}
@@ -326,6 +325,9 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #r-formview {{ height: 1fr; }}
 #rf-table {{ height: 1fr; }}
 #r-statsview {{ height: 1fr; padding: 0 2; }}
+#r-chartview {{ height: 1fr; }}
+#rc-scroll {{ height: 1fr; padding: 1 2; }}
+#r-chartview .toolbar Button.on {{ background: {BLUE_SOFT}; color: {BLUE}; text-style: bold; }}
 #r-mapview {{ height: 1fr; padding: 0 2; overflow-x: auto; }}
 #r-maptext {{ width: auto; }}
 .valview {{ width: 90%; height: 85%; }}
@@ -336,7 +338,7 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #edbar #b-auto {{ color: {GREEN}; }}
 #edbar #b-commit {{ color: {GREEN}; }}
 #edbar #b-rollback {{ color: {CORAL}; }}
-#edbar #b-more {{ color: {TEAL}; }}
+#edbar #b-more {{ color: {TEXT}; }}
 #edbar #b-commit:disabled, #edbar #b-rollback:disabled {{ color: #4A505C; text-opacity: 100%; }}
 
 /* ---------- context help ---------- */
@@ -358,12 +360,18 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #pr-title {{ width: 1fr; color: {ORANGE}; }}
 #pr-score {{ width: auto; margin-right: 1; }}
 #pr-head Button {{ width: 3; min-width: 3; height: 1; background: transparent; color: {MUTED}; }}
-#pr-list {{ height: 1fr; max-height: 45%; border: none; background: {NAVY_PANEL}; padding: 0; }}
+#pr-list {{ height: 1fr; max-height: 35%; border: none; background: {NAVY_PANEL}; padding: 0; }}
 #pr-body {{ height: 1fr; padding: 0 1; border-top: solid {LINE}; }}
 #pr-feedback {{ margin-top: 1; }}
 #pr-bar {{ height: 1; padding: 0 1; background: {NAVY_RAISED}; }}
-#pr-bar Button {{ margin-right: 1; min-width: 6; background: {NAVY_RAISED}; color: {BLUE}; }}
-#pr-bar Button.primary {{ background: {ORANGE_SOFT}; color: {TEXT}; text-style: bold; }}
+#pr-bar Button {{ margin-right: 1; min-width: 6; background: {NAVY_RAISED}; color: {TEXT}; }}
+#pr-bar Button.primary {{ background: {ORANGE}; color: {ON_ACCENT}; text-style: bold; }}
+#pr-bar2, #pr-modes {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
+#pr-bar2 Button, #pr-modes Button {{ margin-right: 2; min-width: 4; background: transparent; color: {MUTED}; }}
+#pr-bar2 Button:hover, #pr-modes Button:hover {{ color: {TEXT}; background: transparent; }}
+#pr-modes Button.on {{ color: {ORANGE}; text-style: bold underline; }}
+#pr-modes .spring {{ width: 1fr; }}
+#pr-timer {{ height: auto; }}
 #explain-pane VerticalScroll {{ overflow-x: auto; }}
 .vexplain {{ width: auto; }}
 
@@ -395,6 +403,15 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #mt-cols {{ height: 16; }}
 #mt-name {{ width: 40; }}
 #ms-dialog {{ width: 120; max-height: 95%; }}
+#ls-dialog {{ width: 96; max-width: 95%; height: 85%; max-height: 90%; }}
+#ls-scroll {{ height: 1fr; }}
+#pg-dialog {{ width: 100; max-width: 95%; height: 85%; max-height: 90%; }}
+#pg-scroll {{ height: 1fr; }}
+#xq-dialog {{ width: 104; max-width: 95%; }}
+#xq-scroll {{ height: auto; max-height: 30; }}
+#tu-dialog {{ width: 100; max-width: 95%; height: 80%; max-height: 90%; }}
+#tu-log {{ height: 1fr; border: round {LINE}; padding: 0 1; }}
+#tk-dialog {{ width: 88; max-width: 95%; }}
 #ms-sql {{ height: 22; }}
 
 /* ---------- scripting shell ---------- */

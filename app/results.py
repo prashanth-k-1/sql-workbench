@@ -727,9 +727,11 @@ class ResultPane(TabPane):
         with Horizontal(classes="toolbar rbar"):
             yield Button("▦ Grid", id="r-grid", compact=True, tooltip="All rows in a table")
             yield Button("☰ Form", id="r-form", compact=True, tooltip="One row at a time, field by field")
-            yield Button("📊 Stats", id="r-stats", compact=True, tooltip="What MySQL did to get these rows")
+            yield Button("∑ Stats", id="r-stats", compact=True, tooltip="What MySQL did to get these rows")
             if self.geo_cols:
-                yield Button("🗺 Map", id="r-map", compact=True, tooltip="Draw every map shape of the result together")
+                yield Button("◍ Map", id="r-map", compact=True, tooltip="Draw every map shape of the result together")
+            if self.chart_cols[1] and self.rows:
+                yield Button("▮ Chart", id="r-chart", compact=True, tooltip="Bar or line chart of the number columns")
             if self.edit:
                 yield Static("│", classes="vsep")
                 yield Button("✎ Edit", id="r-edit", compact=True, tooltip="Edit the selected cell (or press Enter)")
@@ -763,6 +765,13 @@ class ResultPane(TabPane):
                 yield Static(stats_view(self.stats), id="r-statstext")
             with VerticalScroll(id="r-mapview"):
                 yield Static("", id="r-maptext")
+            with Vertical(id="r-chartview"):
+                with Horizontal(classes="toolbar"):
+                    yield Button("▮ Bars", id="rc-bars", compact=True)
+                    yield Button("∿ Line", id="rc-line", compact=True)
+                    yield Button("", id="rc-col", compact=True, tooltip="Which number column to draw")
+                with VerticalScroll(id="rc-scroll"):
+                    yield Static("", id="r-charttext")
 
     @property
     def grid(self) -> DataTable:
@@ -790,8 +799,55 @@ class ResultPane(TabPane):
                               if any(geometry(r[i]) for r in self.rows[:500] if i < len(r))]
         return self._geo_cols
 
+    @property
+    def chart_cols(self) -> tuple:
+        if not hasattr(self, "_chart_cols"):
+            import chart
+            try:
+                self._chart_cols = chart.columns(self.headers, [list(r) for r in self.rows])
+            except Exception:
+                self._chart_cols = (None, [])
+        return self._chart_cols
+
+    @on(Button.Pressed, "#r-chart")
+    def show_chart(self) -> None:
+        if not hasattr(self, "chart_kind"):
+            self.chart_kind, self.chart_pick = "bars", 0
+        self.draw_chart()
+        self.query_one(ContentSwitcher).current = "r-chartview"
+        self.mark_view("r-chart")
+
+    @on(Button.Pressed, "#rc-bars, #rc-line")
+    def chart_kind_pick(self, event: Button.Pressed) -> None:
+        self.chart_kind = "bars" if event.button.id == "rc-bars" else "line"
+        self.draw_chart()
+
+    @on(Button.Pressed, "#rc-col")
+    def chart_next_col(self) -> None:
+        self.chart_pick = (self.chart_pick + 1) % (len(self.chart_cols[1]) + (1 if self.chart_kind == "line" and
+                                                                               len(self.chart_cols[1]) > 1 else 0))
+        self.draw_chart()
+
+    def draw_chart(self) -> None:
+        import chart
+        label, nums = self.chart_cols
+        rows = [list(self.value_at(r, c) for c in range(len(self.headers))) for r in range(self.nrows())
+                if r not in self.deleted]
+        w = max(40, (self.size.width or 100) - 6)
+        both = self.chart_kind == "line" and self.chart_pick >= len(nums)
+        col = nums[min(self.chart_pick, len(nums) - 1)]
+        self.query_one("#rc-col", Button).label = "Column: " + ("all" if both else self.headers[col]) + " ▸"
+        self.query_one("#rc-bars", Button).set_class(self.chart_kind == "bars", "on")
+        self.query_one("#rc-line", Button).set_class(self.chart_kind == "line", "on")
+        if self.chart_kind == "bars":
+            out = chart.bars(self.headers, rows, label, col, w)
+        else:
+            h = max(8, min(24, (self.size.height or 30) - 10))
+            out = chart.line(self.headers, rows, label, nums if both else [col], w, h)
+        self.query_one("#r-charttext", Static).update(out)
+
     def mark_view(self, bid: str) -> None:
-        for b in ("r-grid", "r-form", "r-stats", "r-map"):
+        for b in ("r-grid", "r-form", "r-stats", "r-map", "r-chart"):
             if self.query(f"#{b}"):
                 self.query_one(f"#{b}", Button).set_class(b == bid, "on")
 

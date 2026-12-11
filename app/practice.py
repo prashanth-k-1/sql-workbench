@@ -16,6 +16,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, OptionList, Static
 from textual.widgets.option_list import Option
+import time
 
 import sqlite3
 
@@ -24,6 +25,7 @@ import db
 import design
 import editor_tools as et
 import engines
+import interview
 import prefs
 from paths import DATA, keys
 
@@ -43,7 +45,7 @@ def lab_profile() -> dict:
     p = cx.find(data, LAB_ID)
     if not p:
         p = cx.new_profile("🎓 Practice lab (SQLite)")
-        p.update(id=LAB_ID, engine="sqlite", file=str(LAB_FILE), schema=str(LAB_FILE),
+        p.update(id=LAB_ID, name="Practice lab (SQLite)", engine="sqlite", file=str(LAB_FILE), schema=str(LAB_FILE),
                  description="Built-in practice database — works without any server")
         data["profiles"].append(p)
         cx.save(data)
@@ -74,10 +76,28 @@ INSERT INTO orders VALUES
 INSERT INTO order_items VALUES
  (1,1,3),(1,2,5),(1,6,1),(2,3,1),(3,7,1),(3,2,2),(4,8,2),(4,9,1),(5,4,2),(5,5,1),(6,10,1),(6,11,1),
  (7,1,4),(7,6,2),(8,3,1),(9,5,2),(9,4,1),(10,7,1),(10,11,1),(11,8,3),(12,2,10),(12,1,10);
+CREATE TABLE departments (name VARCHAR(30) PRIMARY KEY, city VARCHAR(30));
+CREATE TABLE employees (id INT PRIMARY KEY, name VARCHAR(40) NOT NULL, dept VARCHAR(30), salary INT,
+                        manager_id INT, hired DATE);
+INSERT INTO departments VALUES
+ ('Engineering','Hyderabad'),('Sales','Mumbai'),('HR','Chennai'),('Finance','Bengaluru'),('Marketing','Pune'),
+ ('Legal','Delhi');
+INSERT INTO employees VALUES
+ (1,'Ramesh','Engineering',180000,NULL,'2019-04-01'),(2,'Sita','Engineering',150000,1,'2020-06-15'),
+ (3,'Ravi','Engineering',150000,1,'2021-01-10'),(4,'Kavya','Engineering',95000,2,'2023-03-01'),
+ (5,'Imran','Sales',120000,NULL,'2020-02-20'),(6,'Neha','Sales',125000,5,'2020-09-01'),
+ (7,'Ravi','Sales',70000,5,'2024-07-15'),(8,'Farah','HR',90000,NULL,'2018-11-11'),
+ (9,'Gopal','HR',60000,8,'2018-05-05'),(10,'Anita','Finance',110000,NULL,'2021-08-08'),
+ (11,'Suresh','Finance',115000,10,'2022-01-17'),(12,'Kavya','Finance',80000,10,'2022-10-10');
 """
+TABLES_NOTE = ("Tables: customers(id, name, city, joined) · products(id, name, category, price) · "
+               "orders(id, customer_id, order_date) · order_items(order_id, product_id, qty)")
 
 # id, topic, task, expected (hidden), ordered, hints, kind
 EXERCISES = [
+    ("b0", "Basics", "Show the name of every product.",
+     "SELECT name FROM products", False,
+     ["After SELECT comes the column you want, then FROM and the table.", "The table is called products."]),
     ("b1", "Basics", "Show every column of every customer.",
      "SELECT * FROM customers", False,
      ["You want all columns: there's a one-character shortcut for that.",
@@ -112,12 +132,22 @@ EXERCISES = [
     ("b11", "Filtering", "List each different city customers live in, once each (leave out missing cities).",
      "SELECT DISTINCT city FROM customers WHERE city IS NOT NULL", False,
      ["Removing repeated rows from a result: look up DISTINCT.", "Missing cities are NULL — filter them out."]),
+    ("c1", "Calculations", "Show each product's name and its price with 18% GST added, rounded to 2 decimals.",
+     "SELECT name, ROUND(price * 1.18, 2) FROM products", False,
+     ["Adding 18% is the same as multiplying by 1.18.", "Wrap the calculation in ROUND(…, 2)."]),
+    ("c2", "Calculations", "Show each product's name and a second column that says 'premium' when the price is "
+                           "500 or more, and 'budget' otherwise.",
+     "SELECT name, CASE WHEN price >= 500 THEN 'premium' ELSE 'budget' END FROM products", False,
+     ["Choosing a value by a test is CASE WHEN … THEN … ELSE … END.", "Text values go in single quotes."]),
     ("a1", "Totals", "How many customers are there? (one number)",
      "SELECT COUNT(*) FROM customers", False,
      ["Counting rows is a total (an aggregate function)."]),
     ("a2", "Totals", "What is the average product price, rounded to 2 decimals? (one number)",
      "SELECT ROUND(AVG(price), 2) FROM products", False,
      ["Average is AVG.", "Rounding is ROUND(value, decimals)."]),
+    ("a6", "Totals", "Show the cheapest and the most expensive product price in one row (two numbers).",
+     "SELECT MIN(price), MAX(price) FROM products", False,
+     ["Smallest and largest are two aggregate functions.", "Put both in the same SELECT, with a comma."]),
     ("a3", "Grouping", "How many customers live in each city? Show city and count, leaving out missing cities.",
      "SELECT city, COUNT(*) FROM customers WHERE city IS NOT NULL GROUP BY city", False,
      ["One result row per city means grouping: GROUP BY.", "Select the city and a COUNT."]),
@@ -163,15 +193,27 @@ EXERCISES = [
      ["Indexes are made with CREATE INDEX name ON table (column).",
       "Then EXPLAIN SELECT * FROM orders WHERE order_date = '2026-03-05' should show it under key."]),
 ]
-BY_ID = {e[0]: e for e in EXERCISES}
+BY_ID = {e[0]: e for e in EXERCISES + interview.QUESTIONS}
 
 
 # ---- the lab database ----
 
 def lab_exists() -> bool:
+    """True when the lab is there and up to date (an older lab without the interview tables is rebuilt)."""
     if on_sqlite():
-        return LAB_FILE.exists()
-    return LAB in db.databases()
+        if not LAB_FILE.exists():
+            return False
+        c = sqlite3.connect(LAB_FILE)
+        try:
+            return bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='employees'").fetchone())
+        finally:
+            c.close()
+    if LAB not in db.databases():
+        return False
+    with db.conn(LAB) as c, c.cursor() as cur:
+        cur.execute("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s AND TABLE_NAME='employees'",
+                    (LAB,))
+        return bool(cur.fetchone()[0])
 
 
 def reset_lab() -> None:
@@ -315,72 +357,145 @@ def _compare(ex, got, ncols, want, wcols):
 # ---- the panel beside the editor ----
 
 class PracticePanel(Vertical):
-    """Exercise list + task + Check, docked next to the editor."""
+    """Course lessons and interview questions, with Check, docked next to the editor."""
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="pr-head"):
-            yield Static(Text("🎓 Practice", style="bold"), id="pr-title")
+            yield Static(Text("Practice", style="bold"), id="pr-title")
             yield Static("", id="pr-score")
             yield Button("✕", id="pr-close", compact=True, tooltip=keys("Close practice (⌥P)"))
+        with Horizontal(id="pr-modes"):
+            yield Button("Course", id="pr-m-course", compact=True)
+            yield Button("Interview", id="pr-m-interview", compact=True)
+            yield Static("", classes="spring")
+            yield Button("Progress ›", id="pr-progress", compact=True)
         yield OptionList(id="pr-list")
         with VerticalScroll(id="pr-body"):
+            yield Static(id="pr-timer")
             yield Static(id="pr-task")
             yield Static(id="pr-feedback")
         with Horizontal(id="pr-bar"):
             yield Button("✔ Check  F2", id="pr-check", compact=True, classes="primary")
-            yield Button("💡 Hint", id="pr-hint", compact=True)
+            yield Button("Hint", id="pr-hint", compact=True)
             yield Button("Next ›", id="pr-next", compact=True)
-            yield Button("↺ Reset lab", id="pr-reset", compact=True, tooltip="Rebuild the practice database")
+        with Horizontal(id="pr-bar2"):
+            yield Button("Read the lesson", id="pr-lesson", compact=True)
+            yield Button("Ask the tutor", id="pr-tutor", compact=True, tooltip="Ask the AI tutor — it explains, never "
+                                                                         "gives the answer")
+            yield Button("Reset lab", id="pr-reset", compact=True, tooltip="Rebuild the practice database")
 
     def on_mount(self) -> None:
         self.current = None
         self.hints_shown = 0
+        self.mode = prefs.get("practice_mode") or "course"
+        self.started = time.monotonic()
+        self.set_interval(1, self.tick)
+        self.show_mode()
+
+    # ---- modes ----
+    def items(self) -> list[str]:
+        import course
+        return list(interview.IDS) if self.mode == "interview" else list(course.COURSE_IDS)
+
+    def show_mode(self) -> None:
+        for m in ("course", "interview"):
+            self.query_one(f"#pr-m-{m}", Button).set_class(self.mode == m, "on")
+        self.query_one("#pr-lesson", Button).display = self.mode == "course"
+        self.query_one("#pr-timer", Static).display = self.mode == "interview"
+        self.current = None
+        self.query_one("#pr-list", OptionList).highlighted = None
         self.fill()
+
+    @on(Button.Pressed, "#pr-m-course, #pr-m-interview")
+    def switch_mode(self, event: Button.Pressed) -> None:
+        mode = event.button.id.rsplit("-", 1)[1]
+        if mode != self.mode:
+            self.mode = mode
+            prefs.set("practice_mode", mode)
+            self.show_mode()
 
     def progress(self) -> dict:
         return prefs.get("practice", {}) or {}
 
+    def is_done(self, ex_id: str) -> bool:
+        if self.mode == "interview":
+            return ex_id in interview.times()
+        return bool(self.progress().get(ex_id, {}).get("done"))
+
     def fill(self) -> None:
-        done = self.progress()
+        import course
         ol = self.query_one("#pr-list", OptionList)
         keep = ol.highlighted
         ol.clear_options()
-        topic = None
-        for ex in EXERCISES:
-            if ex[1] != topic:
-                topic = ex[1]
-                ol.add_option(Option(Text(f"── {topic}", style=f"bold {design.MUTED}"), disabled=True))
-            mark = ("✓ ", design.GREEN) if done.get(ex[0], {}).get("done") else ("○ ", design.MUTED)
-            label = Text.assemble(mark, ex[2], no_wrap=True, overflow="ellipsis")
-            label.truncate(46, overflow="ellipsis")
-            ol.add_option(Option(label, id=ex[0]))
-        n = sum(1 for e in EXERCISES if done.get(e[0], {}).get("done"))
-        self.query_one("#pr-score", Static).update(Text(f"{n}/{len(EXERCISES)} done", style=design.GREEN))
-        if keep is not None:
+        if self.mode == "interview":
+            groups = [(f"── {lvl} · about {interview.LEVELS[lvl] // 60} min each",
+                       [q[0] for q in interview.QUESTIONS if q[1] == lvl]) for lvl in interview.LEVELS]
+        else:
+            groups = [(f"── {i}. {title}", exs) for i, (_l, title, exs, _x) in enumerate(course.LESSONS, 1)]
+        for head, ids in groups:
+            ol.add_option(Option(Text(head, style=f"bold {design.MUTED}"), disabled=True))
+            for ex_id in ids:
+                mark = ("✓ ", design.GREEN) if self.is_done(ex_id) else ("○ ", design.MUTED)
+                label = Text.assemble(mark, BY_ID[ex_id][2], no_wrap=True, overflow="ellipsis")
+                label.truncate(46, overflow="ellipsis")
+                ol.add_option(Option(label, id=ex_id))
+        ids = self.items()
+        n = sum(1 for e in ids if self.is_done(e))
+        streak = course.streak_now()
+        self.query_one("#pr-score", Static).update(Text.assemble(
+            (f"{n}/{len(ids)} done", design.GREEN), (f"  🔥 {streak}" if streak else "", design.ORANGE)))
+        if keep is not None and self.current in ids:
             ol.highlighted = keep
-        elif self.current is None:
-            first = next((e[0] for e in EXERCISES if not done.get(e[0], {}).get("done")), EXERCISES[0][0])
+        elif self.current not in ids:
+            first = next((e for e in ids if not self.is_done(e)), ids[0])
             self.select(first)
 
     def select(self, ex_id: str) -> None:
+        import course
         self.current, self.hints_shown = ex_id, 0
+        self.started = time.monotonic()
         ex = BY_ID[ex_id]
         ol = self.query_one("#pr-list", OptionList)
         try:
             ol.highlighted = ol.get_option_index(ex_id)
         except Exception:
             pass
-        n = [e[0] for e in EXERCISES].index(ex_id) + 1
+        if ex_id in interview.IDS:
+            head = (f"Interview · {ex[1]} · suggested time {interview.LEVELS[ex[1]] // 60} min\n", f"bold {design.ORANGE}")
+            tables = interview.TABLES_NOTE
+            best = (interview.times().get(ex_id) or {}).get("best")
+            extra = (f"\nYour best time: {interview.clock(best)}" if best else "")
+        else:
+            lid = course.LESSON_OF.get(ex_id)
+            i = [l[0] for l in course.LESSONS].index(lid)
+            head = (f"Lesson {i + 1} · {course.LESSONS[i][1]}\n", f"bold {design.ORANGE}")
+            tables = TABLES_NOTE
+            extra = "\nNew to this? “Read the lesson” explains it first."
         self.query_one("#pr-task", Static).update(Text.assemble(
-            (f"Exercise {n} · {ex[1]}\n", f"bold {design.ORANGE}"), (ex[2] + "\n\n", "bold"),
-            ("Tables: customers(id, name, city, joined) · products(id, name, category, price) · "
-             "orders(id, customer_id, order_date) · order_items(order_id, product_id, qty)\n", design.MUTED),
-            ("Write the query in the editor, put the cursor in it, then ✔ Check (F2).", design.MUTED)))
+            head, (ex[2] + "\n\n", "bold"), (tables + "\n", design.MUTED),
+            ("Write the query in the editor, put the cursor in it, then ✔ Check (F2)." + extra, design.MUTED)))
         self.query_one("#pr-feedback", Static).update("")
+        self.query_one("#pr-body", VerticalScroll).scroll_home(animate=False)
+        self.tick()
+
+    def tick(self) -> None:
+        if self.mode != "interview" or not self.current or not self.display:
+            return
+        limit = interview.LEVELS[BY_ID[self.current][1]]
+        used = time.monotonic() - self.started
+        over = used > limit
+        self.query_one("#pr-timer", Static).update(Text.assemble(
+            ("⏱ ", ""), (interview.clock(used), f"bold {design.CORAL if over else design.TEXT}"),
+            (f" / {interview.clock(limit)}", design.MUTED),
+            ("  over time — keep going, it still counts" if over else "", design.CORAL)))
 
     @on(OptionList.OptionSelected, "#pr-list")
     @on(OptionList.OptionHighlighted, "#pr-list")
     def picked(self, event) -> None:
+        ol = self.query_one("#pr-list", OptionList)
+        now = ol.highlighted_option if ol.highlighted is not None else None
+        if now is None or now.id != event.option.id:      # a stale event from before the list was refilled
+            return
         if event.option.id and event.option.id != self.current:
             self.select(event.option.id)
 
@@ -392,15 +507,39 @@ class PracticePanel(Vertical):
         self.hints_shown = min(self.hints_shown + 1, len(hints))
         self.query_one("#pr-feedback", Static).update(Text(
             "\n".join(f"💡 {h}" for h in hints[:self.hints_shown]) +
-            ("" if self.hints_shown < len(hints) else "\n(no more hints)"), style=design.YELLOW))
+            ("" if self.hints_shown < len(hints) else "\n(no more hints — “Ask the tutor” can explain more)"),
+            style=design.YELLOW))
+        self.show_feedback()
 
     @on(Button.Pressed, "#pr-next")
     def next(self) -> None:
-        ids = [e[0] for e in EXERCISES]
-        done = self.progress()
+        ids = self.items()
         i = ids.index(self.current) if self.current in ids else -1
-        later = [x for x in ids[i + 1:] + ids[:i + 1] if not done.get(x, {}).get("done")]
+        later = [x for x in ids[i + 1:] + ids[:i + 1] if not self.is_done(x)]
         self.select(later[0] if later else ids[(i + 1) % len(ids)])
+
+    @on(Button.Pressed, "#pr-lesson")
+    def lesson(self, lid: str | None = None) -> None:
+        import course
+        if not isinstance(lid, str):
+            lid = course.LESSON_OF.get(self.current or "", course.LESSONS[0][0])
+
+        def done(result):
+            if result == "start":
+                exs = next(l[2] for l in course.LESSONS if l[0] == lid)
+                self.select(next((e for e in exs if not self.is_done(e)), exs[0]))
+            elif isinstance(result, str) and result.startswith("lesson:"):
+                self.lesson(result.split(":", 1)[1])
+        self.app.push_screen(course.LessonScreen(lid), done)
+
+    @on(Button.Pressed, "#pr-progress")
+    def show_progress(self) -> None:
+        import course
+        self.app.push_screen(course.ProgressScreen())
+
+    @on(Button.Pressed, "#pr-tutor")
+    def tutor(self) -> None:
+        self.app.action_tutor()
 
     @on(Button.Pressed, "#pr-close")
     def close(self) -> None:
@@ -432,10 +571,11 @@ class PracticePanel(Vertical):
         sel = app.editor.selected_text
         sql = sel if sel.strip() else et.statement_at(app.editor.text, app.cursor_offset())
         self.query_one("#pr-feedback", Static).update(Text("⏳ Checking…", style=design.MUTED))
-        self.run_check(self.current, sql or "")
+        self.run_check(self.current, sql or "", time.monotonic() - self.started)
 
     @work(thread=True, exclusive=True, group="practice")
-    def run_check(self, ex_id: str, sql: str) -> None:
+    def run_check(self, ex_id: str, sql: str, seconds: float = 0) -> None:
+        import course
         try:
             ok, lines = check(ex_id, sql)
         except Exception as e:
@@ -443,10 +583,21 @@ class PracticePanel(Vertical):
         rec = self.progress().setdefault(ex_id, {"done": False, "tries": 0})
         rec["tries"] = rec.get("tries", 0) + 1
         rec["done"] = rec.get("done") or ok
-        prefs.load()["practice"][ex_id] = rec
+        prefs.load().setdefault("practice", {})[ex_id] = rec
         prefs.save()
         text = Text("\n".join(lines), style=f"bold {design.GREEN}" if ok else design.CORAL)
         if ok:
-            text.append("\n\nPress Next › for the next exercise.", style=design.MUTED)
+            st = course.record_success()
+            if ex_id in interview.IDS:
+                best = interview.record(ex_id, seconds)
+                text.append(f"\n⏱ Solved in {interview.clock(seconds)}" + ("  — a new best!" if best else ""),
+                            style=design.ORANGE)
+            text.append(f"\n🔥 Streak: {st['count']} day(s)", style=design.ORANGE)
+            text.append("\n\nPress Next › for the next one.", style=design.MUTED)
         self.app.call_from_thread(self.query_one("#pr-feedback", Static).update, text)
         self.app.call_from_thread(self.fill)
+        self.app.call_from_thread(self.show_feedback)
+
+    def show_feedback(self) -> None:
+        """Scroll the panel so the feedback (✓ Correct / what's wrong) is in view."""
+        self.call_after_refresh(lambda: self.query_one("#pr-body", VerticalScroll).scroll_end(animate=False))

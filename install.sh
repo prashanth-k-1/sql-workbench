@@ -1,10 +1,10 @@
 #!/bin/bash
-# One-command installer for sql (terminal SQL workbench) on macOS.
+# One-command installer for sql (terminal SQL workbench) on macOS and Linux.
 #
 #   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/prashanth-k-1/sql-workbench/main/install.sh)"
 #
-# It installs everything that's missing: Homebrew, Python, MySQL (and starts it), the app, its
-# libraries and the `sql` command. Running it again is safe: it only adds what's missing and updates
+# It installs everything that's missing: Python, MySQL (and starts it), the app, its libraries and the
+# `sql` command — with Homebrew on a Mac, with apt/dnf/pacman on Linux (it may ask for your password). Running it again is safe: it only adds what's missing and updates
 # the app. Options (environment variables):
 #   SQL_NO_MYSQL=1        don't install MySQL (use SQLite or a remote server)
 #   SQL_FROM=/some/folder install from a local copy instead of downloading (for testing)
@@ -23,7 +23,72 @@ note() { printf "  ${Y}!${X} %s\n" "$1"; }
 die()  { printf "\n${R}✗ %s${X}\n" "$1"; exit 1; }
 
 printf "${B}Installing sql — a terminal SQL workbench${X}\n"
-[ "$(uname -s)" = "Darwin" ] || die "This installer is for macOS."
+OS="$(uname -s)"
+[ "$OS" = "Darwin" ] || [ "$OS" = "Linux" ] || die "This installer is for macOS and Linux (on Windows, use WSL)."
+
+mysql_up() {   # is something listening on MySQL's port?
+  (exec 3<>/dev/tcp/127.0.0.1/3306) 2>/dev/null
+}
+
+if [ "$OS" = "Linux" ]; then
+# ================= Linux =================
+SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+if command -v apt-get >/dev/null 2>&1; then PM=apt
+elif command -v dnf >/dev/null 2>&1; then PM=dnf
+elif command -v pacman >/dev/null 2>&1; then PM=pacman
+else die "No apt, dnf or pacman found. Install python3 (3.10+), python3-venv, git and a MySQL server, then run this again."; fi
+pkgs() {
+  case $PM in
+    apt)    $SUDO apt-get update -qq >/dev/null && $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" >/dev/null ;;
+    dnf)    $SUDO dnf install -y -q "$@" >/dev/null ;;
+    pacman) $SUDO pacman -Sy --noconfirm --needed "$@" >/dev/null ;;
+  esac
+}
+step "Python and tools"
+case $PM in
+  apt)    pkgs python3 python3-venv python3-pip git librsvg2-bin curl || die "Couldn't install the basic tools" ;;
+  dnf)    pkgs python3 python3-pip git librsvg2-tools curl || die "Couldn't install the basic tools" ;;
+  pacman) pkgs python python-pip git librsvg curl || die "Couldn't install the basic tools" ;;
+esac
+PYTHON="$(command -v python3.13 || command -v python3.12 || command -v python3)"
+"$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "Python 3.10+ is needed ($PYTHON is too old)."
+ok "Python: $("$PYTHON" --version)"
+if [ "${SQL_NO_MYSQL:-0}" = "1" ]; then
+  step "MySQL (skipped)"
+  note "Skipped. sql still works with SQLite, PostgreSQL, SQL Server or a remote MySQL."
+else
+  step "MySQL"
+  if command -v mysqld >/dev/null 2>&1 || command -v mariadbd >/dev/null 2>&1; then ok "a MySQL server is already installed"
+  else
+    printf "  … installing the MySQL server\n"
+    case $PM in
+      apt)    pkgs default-mysql-server default-mysql-client || pkgs mariadb-server mariadb-client ;;
+      dnf)    pkgs mysql-server || pkgs mariadb-server ;;
+      pacman) pkgs mariadb && $SUDO mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql >/dev/null 2>&1 ;;
+    esac || die "Couldn't install a MySQL server"
+    ok "installed"
+  fi
+  if ! mysql_up; then
+    for svc in mysql mysqld mariadb; do $SUDO systemctl enable --now "$svc" >/dev/null 2>&1 && break; done
+    for _ in $(seq 1 30); do mysql_up && break; sleep 1; done
+  fi
+  if mysql_up; then ok "MySQL is running"; else note "MySQL didn't start yet: sudo systemctl start mysql"; fi
+  # Linux MySQL lets root in only through sudo, so sql gets its own local account named after you
+  # (no password, reachable only from this computer).
+  me="$(id -un)"
+  if mysql_up && ! mysql -h 127.0.0.1 -u "$me" -e "SELECT 1" >/dev/null 2>&1; then
+    $SUDO mysql -e "CREATE USER IF NOT EXISTS '$me'@'localhost' IDENTIFIED BY ''; \
+      CREATE USER IF NOT EXISTS '$me'@'127.0.0.1' IDENTIFIED BY ''; \
+      GRANT ALL PRIVILEGES ON *.* TO '$me'@'localhost' WITH GRANT OPTION; \
+      GRANT ALL PRIVILEGES ON *.* TO '$me'@'127.0.0.1' WITH GRANT OPTION; FLUSH PRIVILEGES;" >/dev/null 2>&1 \
+      && ok "MySQL account '$me' (local only, no password) for sql" \
+      || note "Couldn't make a MySQL account for you; set the user in sql's Connections (⌥K)"
+  else
+    ok "MySQL account '$me' works"
+  fi
+fi
+else
+# ================= macOS =================
 
 # ---------- 1. Homebrew ----------
 step "Homebrew"
@@ -68,12 +133,6 @@ else
   else
     need_formula mysql
   fi
-  mysql_up() { "$PYTHON" - <<'PY' 2>/dev/null
-import socket, sys
-s = socket.socket(); s.settimeout(1)
-sys.exit(0 if s.connect_ex(("127.0.0.1", 3306)) == 0 else 1)
-PY
-  }
   if mysql_up; then ok "MySQL is running"
   else
     svc="$(brew list --formula | grep -E '^(mysql|mysql@[0-9.]+|mariadb)$' | head -1)"
@@ -84,6 +143,7 @@ PY
     else note "MySQL didn't start yet. Later: brew services start mysql   (sql --doctor checks)"; fi
   fi
 fi
+fi   # macOS / Linux
 
 # ---------- 4. The app ----------
 step "The sql app"
@@ -120,8 +180,9 @@ mkdir -p "$BIN_DIR"
 chmod +x "$PREFIX/bin/sql"
 ln -sf "$PREFIX/bin/sql" "$BIN_DIR/sql"
 ok "$BIN_DIR/sql"
-for rc in "$HOME/.zshrc" "$HOME/.bash_profile"; do
-  [ "$rc" = "$HOME/.bash_profile" ] && [ ! -f "$rc" ] && continue
+for rc in "$HOME/.zshrc" "$HOME/.bash_profile" "$HOME/.bashrc"; do
+  [ "$rc" != "$HOME/.zshrc" ] && [ ! -f "$rc" ] && continue
+  [ "$OS" = "Linux" ] && [ "$rc" = "$HOME/.zshrc" ] && [ ! -f "$rc" ] && continue
   touch "$rc"
   if ! grep -q "$MARK" "$rc"; then
     printf '\nexport PATH="$HOME/.local/bin:$PATH"  %s\n' "$MARK" >> "$rc"
@@ -132,7 +193,8 @@ for rc in "$HOME/.zshrc" "$HOME/.bash_profile"; do
 done
 ok "added ~/.local/bin to your PATH"
 
-# ---------- 7. SQL.app: sql's own window ----------
+# ---------- 7. SQL.app: sql's own window (Mac only) ----------
+if [ "$OS" = "Darwin" ]; then
 step "SQL.app (sql's own window — no other terminal needed)"
 if ! command -v swift >/dev/null 2>&1; then
   note "Apple's Command Line Tools are needed to build it — installing (a window may pop up; click Install)"
@@ -149,6 +211,7 @@ if command -v swift >/dev/null 2>&1; then
   fi
 else
   note "skipped (no Command Line Tools); sql works in any terminal"
+fi
 fi
 
 # ---------- 8. First-run setup ----------
@@ -176,6 +239,7 @@ ok "your SQL files live in ~/sql (welcome.sql is a starting point)"
 "$PREFIX/venv/bin/python" "$PREFIX/app/doctor.py" | sed -n '/Tools/,$p' | head -20
 
 printf "\n${G}${B}✓ sql is installed.${X}\n\n"
-printf "  Open ${B}SQL${X} from Launchpad/Spotlight (its own window), or in a ${B}new${X} Terminal window (or run: ${B}export PATH=\"\$HOME/.local/bin:\$PATH\"${X}) and type:\n\n"
+[ "$OS" = "Darwin" ] && printf "  Open ${B}SQL${X} from Launchpad/Spotlight (its own window), or in a ${B}new${X} Terminal window (or run: ${B}export PATH=\"\$HOME/.local/bin:\$PATH\"${X}) and type:\n\n"
+[ "$OS" = "Linux" ] && printf "  Open a ${B}new${X} terminal (or run: ${B}export PATH=\"\$HOME/.local/bin:\$PATH\"${X}) and type:\n\n"
 printf "      ${B}sql${X}\n\n"
 printf "  ${D}sql --doctor  checks your setup · sql --update  gets new versions · sql --uninstall  removes it${X}\n\n"

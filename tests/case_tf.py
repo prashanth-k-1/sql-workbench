@@ -1,0 +1,47 @@
+from common import *
+from textual.widgets import Tabs
+async def go(app, pilot):
+    root = S/"root"
+    (root/"a.sql").write_text("SELECT name FROM customers;\nSELECT city FROM customers WHERE city = 'Hyd';\n-- customers end\n")
+    (root/"b.sql").write_text("SELECT 2;\n")
+    app.open_file(root/"a.sql"); await pilot.pause(0.3)
+    app.editor.move_cursor((1, 5)); await pilot.pause(0.1)
+    app.open_file(root/"b.sql"); await pilot.pause(0.3)
+    app.editor.insert("-- edited\n"); await pilot.pause(0.2)
+    tabs = app.query_one("#filetabs", Tabs)
+    print("tabs:", [str(t.label) for t in tabs.query("Tab")], "| active file:", app.current.name)
+    app.open_file(root/"a.sql"); await pilot.pause(0.3)
+    print("b saved on switch:", (root/"b.sql").read_text().startswith("-- edited"), "| cursor restored:", app.editor.cursor_location)
+    print("no dup tab:", len(tabs.query("Tab")))
+    # click tab of t.sql
+    tid = app.tab_id_of(root/"t.sql"); tabs.active = tid; await pilot.pause(0.3); print("clicked tab ->", app.current.name)
+    await pilot.press("alt+right_square_bracket"); await pilot.pause(0.3); print("next ->", app.current.name)
+    await pilot.press("ctrl+pageup"); await pilot.pause(0.3); print("prev ->", app.current.name)
+    app.open_file(root/"a.sql"); await pilot.pause(0.3)
+    # find
+    await pilot.press("ctrl+f"); await pilot.pause(0.2)
+    print("findbar:", app.query_one("#findbar").display, "focus:", app.focused.id)
+    await pilot.press(*"customers"); await pilot.pause(0.2); print("count:", str(app.query_one("#fd-count").render()))
+    await pilot.press("enter"); await pilot.pause(0.1); print("sel1:", app.editor.selected_text, app.editor.selection, str(app.query_one("#fd-count").render()))
+    await pilot.press("enter"); await pilot.pause(0.1); print("sel2:", app.editor.selection, str(app.query_one("#fd-count").render()))
+    app.query_one("#fd-prev").press(); await pilot.pause(0.1); print("prev:", app.editor.selection)
+    app.query_one("#fd-word").value = True; app.query_one("#fd-find").value = "city"; await pilot.pause(0.2); print("word city:", str(app.query_one("#fd-count").render()))
+    app.query_one("#fd-find").value = "customers"; app.query_one("#fd-word").value = False
+    app.query_one("#fd-repl").value = "clients"; await pilot.pause(0.2)
+    app.query_one("#fd-next").press(); await pilot.pause(0.1); app.query_one("#fd-one").press(); await pilot.pause(0.2)
+    print("after replace one:", app.editor.text.count("clients"), "clients /", app.editor.text.count("customers"), "customers")
+    shot(app, "f1")
+    app.query_one("#fd-all").press(); await pilot.pause(0.2); print("after all:", app.editor.text.count("clients"), str(app.query_one("#fd-count").render()))
+    app.editor.action_undo() if hasattr(app.editor, "action_undo") else app.editor.undo(); await pilot.pause(0.2)
+    print("undo all ->", app.editor.text.count("clients"))
+    app.query_one("#fd-regex").value = True; app.query_one("#fd-find").value = r"'(\w+)'"; app.query_one("#fd-repl").value = r'"\1"'; await pilot.pause(0.2)
+    app.query_one("#fd-all").press(); await pilot.pause(0.2); print("regex:", app.editor.text.splitlines()[1])
+    app.query_one("#fd-find").focus(); await pilot.press("escape"); await pilot.pause(0.2)
+    print("esc closes:", not app.query_one("#findbar").display, "focus:", app.focused.id)
+    # close tabs
+    await pilot.press("alt+w"); await pilot.pause(0.3); print("after close ->", app.current and app.current.name, len(tabs.query("Tab")))
+    print("a saved:", '"Hyd"' in (root/"a.sql").read_text())
+    await pilot.press("alt+w"); await pilot.pause(0.3); await pilot.press("alt+w"); await pilot.pause(0.3)
+    print("all closed:", app.current, app.query_one("#nofile").display, len(tabs.query("Tab")))
+    app.open_file(root/"b.sql"); await pilot.pause(0.3); print("reopen:", app.current.name, len(tabs.query("Tab")))
+asyncio.run(start(go, size=(170, 50)))

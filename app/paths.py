@@ -30,7 +30,7 @@ def tool(name: str) -> str:
 # Inside SQL.app (sql's own Mac window) the ⌘ keys are wired to the same commands as the ⌥ keys,
 # so every label shows the ⌘ version there. In Terminal / Ghostty / iTerm the ⌥ labels stay.
 IN_SQL_APP = os.environ.get("TERM_PROGRAM") == "SQLApp"
-_MAC = {"⇧⌥R": "⌘⇧R", "⌥F": "⌘⌥F", "⌥H": "⌘Y", "Ctrl+P": "⌘⇧P", "^P": "⌘⇧P"}
+_MAC = {"⇧⌥R": "⌘⇧R", "⇧⌥E": "⌘⇧E", "⌥F": "⌘⌥F", "⌥H": "⌘Y", "Ctrl+P": "⌘⇧P", "^P": "⌘⇧P"}
 
 
 def keys(text):
@@ -38,7 +38,7 @@ def keys(text):
     if not IN_SQL_APP or text is None:
         return text
     import re
-    pat = re.compile(r"⇧⌥R|Ctrl\+P|\^P|⌥(?:↵|↑|↓|\]|\[|[RSONWGEFHPDKJTLQ])|Option\+([RS])")
+    pat = re.compile(r"⇧⌥R|⇧⌥E|Ctrl\+P|\^P|⌥(?:↵|↑|↓|\]|\[|[RSONWGEFHPDKJTLQI])|Option\+([RS])")
 
     def sub(m):
         s = m.group(0)

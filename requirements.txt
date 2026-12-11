@@ -3,3 +3,5 @@ PyMySQL[rsa]>=1.1
 psycopg[binary]>=3.2
 pymssql>=2.3
 keyring>=25
+sqlparse>=0.5
+sqlglot>=26

@@ -14,6 +14,8 @@ done
 APP_HOME="$(cd -P "$(dirname "$src")/.." && pwd)"
 PY="$APP_HOME/venv/bin/python"
 
+BREWED=""; [[ $APP_HOME == */Cellar/* ]] && BREWED=1      # installed with: brew install prashanth-k-1/tap/sql-workbench
+
 case "$1" in
   --version|-v)
     echo "sql $(cat "$APP_HOME/VERSION" 2>/dev/null)"; exit 0 ;;
@@ -21,9 +23,11 @@ case "$1" in
     exec "$PY" "$APP_HOME/app/doctor.py" ;;
   --app)
     shift
+    [ "$(uname -s)" = "Darwin" ] || { echo "SQL.app is for macOS; on Linux sql runs in your terminal: type sql"; exit 1; }
     if [ -d "$HOME/Applications/SQL.app" ]; then exec open -a "$HOME/Applications/SQL.app" --args "$@"; fi
     echo "SQL.app isn't installed. Run the install command again (it builds it)."; exit 1 ;;
   --update)
+    [ -n "$BREWED" ] && exec brew upgrade sql-workbench
     cd "$APP_HOME" || exit 1
     if [ -d .git ]; then
       git pull --ff-only || { echo "Update failed (local changes?). Your data is safe."; exit 1; }
@@ -36,15 +40,16 @@ case "$1" in
     fi
     echo "✓ Updated to $(cat VERSION)"; exit 0 ;;
   --uninstall)
+    [ -n "$BREWED" ] && exec brew uninstall sql-workbench
     read -r -p "Remove sql from $APP_HOME? Your files in ~/sql and data in ~/.config/sql-practice stay. [y/N] " a
     [[ $a == [yY]* ]] || exit 0
     rm -f "$HOME/.local/bin/sql"
     rm -rf "$HOME/Applications/SQL.app"
-    for rc in "$HOME/.zshrc" "$HOME/.bash_profile"; do
-      [ -f "$rc" ] && sed -i '' '/# added by the sql installer/d' "$rc"
+    for rc in "$HOME/.zshrc" "$HOME/.bash_profile" "$HOME/.bashrc"; do
+      [ -f "$rc" ] && sed -i.sqlbak '/# added by the sql installer/d' "$rc" && rm -f "$rc.sqlbak"
     done
     rm -rf "$APP_HOME"
-    echo "✓ sql removed. (MySQL itself is untouched: brew uninstall mysql removes it.)"; exit 0 ;;
+    echo "✓ sql removed. (MySQL itself is untouched.)"; exit 0 ;;
   --help|-h)
     sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac

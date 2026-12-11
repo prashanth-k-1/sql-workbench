@@ -6,8 +6,10 @@ Passwords live in the macOS Keychain under the service "SQL Practice".
 
 from __future__ import annotations
 
+import getpass
 import json
 import os
+import sys
 import socket
 import ssl as _ssl
 import subprocess
@@ -38,20 +40,26 @@ SSL_MODES = {
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
+LINUX = sys.platform.startswith("linux")
+
+
 def default_profile() -> dict:
+    # Linux MySQL lets root in only through sudo, so the installer makes an account named after you
+    user = getpass.getuser() if LINUX else "root"
+    mgmt = (dict(kind="custom", start="sudo systemctl start mysql", stop="sudo systemctl stop mysql",
+                 restart="sudo systemctl restart mysql", config_file="/etc/mysql/my.cnf", error_log="")
+            if LINUX else
+            dict(kind="homebrew", start="brew services start mysql", stop="brew services stop mysql",
+                 restart="brew services restart mysql", config_file=str(BREW / "etc/my.cnf"), error_log=""))
     return dict(
-        id="local", name="Local MySQL (this Mac)", description="", method="tcp",
-        host="127.0.0.1", port=3306, socket="/tmp/mysql.sock", user="root", schema="",
+        id="local", name="Local MySQL (this computer)" if LINUX else "Local MySQL (this Mac)", description="",
+        method="tcp", host="127.0.0.1", port=3306,
+        socket="/var/run/mysqld/mysqld.sock" if LINUX else "/tmp/mysql.sock", user=user, schema="",
         ssh_host="", ssh_port=22, ssh_user="", ssh_key="",
         ssl_mode="preferred", ssl_ca="", ssl_cert="", ssl_key="",
         compress=False, connect_timeout=10, read_timeout=60, sql_mode="", init_command="",
         charset="utf8mb4", local_infile=False,
-        mgmt=dict(
-            kind="homebrew",
-            start="brew services start mysql", stop="brew services stop mysql",
-            restart="brew services restart mysql",
-            config_file=str(BREW / "etc/my.cnf"), error_log="",
-        ),
+        mgmt=mgmt,
     )
 
 

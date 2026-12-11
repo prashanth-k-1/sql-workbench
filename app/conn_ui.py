@@ -43,7 +43,7 @@ class ConnectionsScreen(ModalScreen[dict | None]):
         super().__init__()
         self.data = cx.load()
         if not self.data["profiles"]:          # everything was deleted: start with a fresh form
-            p = cx.new_profile("Local MySQL (this Mac)")
+            p = cx.new_profile(cx.default_profile()["name"])
             self.data["profiles"].append(p)
             self.data["default"] = p["id"]
         self.cur_id = active_id if cx.find(self.data, active_id) else self.data["default"]

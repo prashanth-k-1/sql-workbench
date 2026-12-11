@@ -460,6 +460,9 @@ class SqlPractice(App):
         Binding("alt+p,pi", "practice", "Practice", key_display="⌥P", show=False, priority=True),
         Binding("f12", "show_keys", "Keys", show=False),
         Binding("f2", "practice_check", "Check answer", show=False, priority=True),
+        Binding("alt+i", "tutor", "AI tutor", key_display="⌥I", show=False, priority=True),
+        Binding("alt+shift+e", "explain_query", "What does this query do?", key_display="⇧⌥E", show=False,
+                priority=True),
         Binding("alt+shift+r", "run_new", "Run new statements", show=False, priority=True),
         Binding("alt+up", "prev_command", "Previous command", show=False, priority=True),
         Binding("alt+down", "next_command", "Next command", show=False, priority=True),
@@ -500,6 +503,7 @@ class SqlPractice(App):
         self.sess = None
         self.sess_db: str | None = None
         self.autocommit = True
+        self.last_error_text = ""
         self.in_tx = False
         self.stop_on_error = False
         from context_help import HelpIndex
@@ -510,8 +514,8 @@ class SqlPractice(App):
         self.stop_requested = False
 
     # ----- layout -----
-    FOOT = [("🏠", "Home", "home", "⌥G"), ("💾", "Save", "save", "⌥S"),
-            ("⛁", "Database", "database", "⌥D"), ("🔗", "Connections", "connections", "⌥K")]
+    FOOT = [("⌂", "Home", "home", "⌥G"), ("↓", "Save", "save", "⌥S"),
+            ("⛁", "Database", "database", "⌥D"), ("⇄", "Connections", "connections", "⌥K")]
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="topbar"):
@@ -635,7 +639,7 @@ class SqlPractice(App):
              "b-explain": ("◇ Explain  ⌥E", "◇ Explain", "◇ Explain", "◇"),
              "b-stop": ("■ Stop", "■ Stop", "■", "■"),
              "b-format": ("≡ Format  ⌥F", "≡ Format", "≡", "≡"),
-             "b-practice": ("🎓 Practice  ⌥P", "🎓 Practice", "🎓 Practice", "🎓"),
+             "b-practice": ("✦ Practice  ⌥P", "✦ Practice", "✦ Practice", "✦"),
              "b-commit": ("✓ Commit", "✓ Commit", "✓ Commit", "✓"),
              "b-rollback": ("↶ Rollback", "↶ Rollback", "↶ Rollback", "↶"),
              "b-more": ("☰ More", "☰ More", "☰ More", "☰")}
@@ -1426,6 +1430,36 @@ class SqlPractice(App):
         import shortcuts
         self.push_screen(shortcuts.KeysScreen())
 
+    def action_lessons(self) -> None:
+        """Open practice in course mode and show the lesson of the current exercise."""
+        import course
+        panel = self.query_one("#practice", PracticePanel)
+        if panel.display:
+            if panel.mode != "course":
+                panel.mode = "course"
+                prefs.set("practice_mode", "course")
+                panel.show_mode()
+            panel.lesson()
+            return
+        prefs.set("practice_mode", "course")
+        self.action_practice()
+        self.push_screen(course.LessonScreen(course.LESSONS[0][0] if not any(
+            course.is_done(e) for e in course.COURSE_IDS) else course.LESSON_OF.get(
+            next((e for e in course.COURSE_IDS if not course.is_done(e)), "b0"), "l1")))
+
+    def action_tutor(self) -> None:
+        import ai_tutor
+        self.push_screen(ai_tutor.TutorScreen(ai_tutor.context_for(self)))
+
+    def action_explain_query(self) -> None:
+        import explain_query
+        if not self.current:
+            self.notify(keys("Open a file and put the cursor in a statement first (⌥N)."), severity="warning")
+            return
+        sel = self.editor.selected_text
+        sql = sel if sel.strip() else et.statement_at(self.editor.text, self.cursor_offset())
+        self.push_screen(explain_query.ExplainQueryScreen(sql or "", engines.engine(dbx.ACTIVE)))
+
     def action_practice_check(self) -> None:
         panel = self.query_one("#practice", PracticePanel)
         if panel.display:
@@ -1678,6 +1712,7 @@ class SqlPractice(App):
                     if not generic and not isinstance(e, pymysql.err.MySQLError):
                         raise
                     errors += 1
+                    self.last_error_text = f"{stmt.strip()[:400]}\n→ {engines.error_text(e) if generic else e}"
                     ms = (time.time() - ts) * 1000
                     where = f" (line {line})" if line else ""
                     if generic:
@@ -1757,7 +1792,11 @@ class SqlPractice(App):
             ("visual_an", "◇ Visual Explain Analyze (runs the SELECT, real numbers)"),
             ("timeline", "⏱ Timeline — compare runs of the same query (before / after an index)"),
             ("§learn", "Learn"),
-            ("practice", "🎓 Practice exercises, checked automatically   ⌥P"),
+            ("practice", "🎓 Course & interview practice, checked automatically   ⌥P"),
+            ("lessons", "📖 Lessons (SQL from zero)"),
+            ("progress", "📊 My progress and streak"),
+            ("explain_query", "🧭 What does this query do? (plain English)   ⇧⌥E"),
+            ("tutor", "💬 AI tutor — explains, never gives the answer   ⌥I"),
             ("coach", f"{on_(prefs.get('coach', True))} 💡 Explain errors in plain English"),
             ("help", f"{on_(self.help_on)} 📖 Context help panel   F1"),
             ("§safe", "Safety"),
@@ -1817,6 +1856,15 @@ class SqlPractice(App):
                     self.run_worker(self._open_pane(timeline.TimelinePane()))
             elif k == "practice":
                 self.action_practice()
+            elif k == "lessons":
+                self.action_lessons()
+            elif k == "progress":
+                import course
+                self.push_screen(course.ProgressScreen())
+            elif k == "explain_query":
+                self.action_explain_query()
+            elif k == "tutor":
+                self.action_tutor()
             elif k == "coach":
                 prefs.set("coach", not prefs.get("coach", True))
                 self.notify("Error explanations " + ("on" if prefs.get("coach") else "off"))

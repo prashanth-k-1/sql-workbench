@@ -263,8 +263,12 @@ final class App: NSObject, NSApplicationDelegate {
             item("Next Command", String(UnicodeScalar(NSDownArrowFunctionKey)!), send: "\u{1b}[1;3B"),
             item("History", "y", send: esc + "h"),
             .separator(),
-            item("Practice", "p", send: esc + "p"),
+            item("What Does This Query Do?", "e", [.command, .shift], send: esc + "E"),
+        ])
+        sub("Learn", [
+            item("Course & Interview Practice", "p", send: esc + "p"),
             item("Check Practice Answer", "2", send: "\u{1b}OQ"),       // F2
+            item("AI Tutor", "i", send: esc + "i"),
         ])
         sub("Database", [
             item("Choose Database…", "d", send: esc + "d"),

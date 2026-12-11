@@ -12,3 +12,4 @@ snapshots/
 *.sqlite
 mac/.build/
 mac/build/
+!tests/data/connections.json

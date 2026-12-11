@@ -34,7 +34,17 @@ def bad(msg: str, fix: str = "") -> None:
 def main() -> int:
     print(f"\n{B}sql doctor{X}\n")
     print(f"{B}System{X}")
-    ok(f"macOS {platform.mac_ver()[0] or platform.system()} · {platform.machine()}")
+    linux = sys.platform.startswith("linux")
+    if linux:
+        try:
+            osname = platform.freedesktop_os_release().get("PRETTY_NAME", "Linux")
+        except Exception:
+            osname = "Linux"
+        ok(f"{osname} · {platform.machine()}")
+    else:
+        ok(f"macOS {platform.mac_ver()[0] or platform.system()} · {platform.machine()}")
+    pkg = ("sudo apt install " if shutil.which("apt-get") else "sudo dnf install " if shutil.which("dnf") else
+           "sudo pacman -S ") if linux else "brew install "
     v = sys.version_info
     (ok if v >= (3, 10) else bad)(f"Python {v.major}.{v.minor}.{v.micro}", "run the installer again")
     ok(f"Your data folder: {paths.DATA}")
@@ -51,33 +61,39 @@ def main() -> int:
             (bad if need else warn)(f"{what}: {mod} missing", "sql --update")
 
     print(f"\n{B}Tools{X}")
-    for name, what, fix in [("mysql", "MySQL client (snapshots, import, backups)", "brew install mysql-client"),
-                            ("mysqldump", "MySQL dump (snapshots, export)", "brew install mysql-client"),
-                            ("rsvg-convert", "PNG/PDF diagrams (optional)", "brew install librsvg")]:
+    client = "default-mysql-client" if linux else "mysql-client"
+    rsvg = ("librsvg2-bin" if shutil.which("apt-get") else "librsvg2-tools" if shutil.which("dnf") else "librsvg") \
+        if linux else "librsvg"
+    for name, what, fix in [("mysql", "MySQL client (snapshots, import, backups)", pkg + client),
+                            ("mysqldump", "MySQL dump (snapshots, export)", pkg + client),
+                            ("rsvg-convert", "PNG/PDF diagrams (optional)", pkg + rsvg)]:
         found = paths.tool(name)
         if shutil.which(found):
             ok(f"{what}: {found}")
         else:
             warn(f"{what}: not found", fix)
 
-    print(f"\n{B}MySQL server on this Mac{X}")
+    print(f"\n{B}MySQL server on this {'computer' if linux else 'Mac'}{X}")
     try:
+        import getpass
         import pymysql
-        c = pymysql.connect(host="127.0.0.1", port=3306, user="root", password="", connect_timeout=3)
+        who = getpass.getuser() if linux else "root"
+        c = pymysql.connect(host="127.0.0.1", port=3306, user=who, password="", connect_timeout=3)
         with c.cursor() as cur:
             cur.execute("SELECT VERSION()")
-            ok(f"running, version {cur.fetchone()[0]} (root, no password)")
+            ok(f"running, version {cur.fetchone()[0]} ({who}, no password)")
         c.close()
     except Exception as e:
         code = getattr(e, "args", [None])[0]
         if code == 1045:
             ok("running (root has a password — sql asks for it when you connect)")
         elif code in (2003, 2002):
-            if shutil.which(str(paths.BREW / "bin/mysqld")) or shutil.which("mysqld"):
-                bad("installed but not running", "brew services start mysql")
+            start = "sudo systemctl start mysql" if linux else "brew services start mysql"
+            if shutil.which(str(paths.BREW / "bin/mysqld")) or shutil.which("mysqld") or shutil.which("mariadbd"):
+                bad("installed but not running", start)
             else:
                 warn("not installed — sql still works with SQLite (practice mode too) or a remote server",
-                     "brew install mysql && brew services start mysql")
+                     "run the installer again" if linux else "brew install mysql && brew services start mysql")
         else:
             warn(f"couldn't check: {e}")
 
@@ -85,7 +101,9 @@ def main() -> int:
     term = os.environ.get("TERM_PROGRAM", "unknown")
     ok(f"{term} · {shutil.get_terminal_size().columns}×{shutil.get_terminal_size().lines}")
     app = Path.home() / "Applications/SQL.app"
-    if term == "SQLApp":
+    if linux:
+        pass                                    # SQL.app is Mac-only
+    elif term == "SQLApp":
         ok("running inside SQL.app (hand pointer, ⌘ shortcuts and ⌘+/⌘− zoom all work)")
     elif app.exists():
         ok(f"SQL.app is installed ({app}) — open it from Launchpad/Spotlight, or run: sql --app")
