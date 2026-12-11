@@ -45,6 +45,7 @@ from textual.screen import ModalScreen
 from textual.widgets import (Button, Checkbox, DirectoryTree, Input, Tab, Tabs, OptionList, RichLog, Select, Static,
                              TabbedContent, TabPane, TextArea, Tree)
 from textual.widgets.option_list import Option
+from textual.widgets._tabbed_content import ContentTabs
 
 HOME_SQL = Path.home() / "sql"
 SYSTEM_DBS = {"information_schema", "performance_schema", "mysql", "sys"}
@@ -528,7 +529,7 @@ class SqlPractice(App):
                     yield DbTree(id="dbtree")
             with Vertical(id="right"):
                 with TabbedContent(id="work"):
-                    with TabPane("‹/› Editor", id="editor-tab"):
+                    with TabPane("✎ Editor", id="editor-tab"):
                         yield Static(Text.assemble(
                             ("No file open\n", "bold"),
                             ("← Pick a .sql file on the left, or press ⌥N (Option+N) to create one.", design.MUTED)),
@@ -767,7 +768,22 @@ class SqlPractice(App):
     def on_screen_resume(self) -> None:
         self.call_after_refresh(self.sync_term_cursor)
 
+    def sync_tab_strips(self) -> None:
+        """A row of tabs with a single tab in it is just noise: show the Editor / Output tab rows
+        only once a second tab (a table, ER diagram, result set…) is open."""
+        for sel in ("#work", "#results"):
+            try:
+                tc = self.query_one(sel, TabbedContent)
+                strip = tc.query_one(ContentTabs)
+            except Exception:
+                continue
+            want = tc.tab_count > 1
+            if strip.display != want:
+                strip.display = want
+
     def on_mount(self) -> None:
+        self.sync_tab_strips()
+        self.set_interval(0.25, self.sync_tab_strips)
         self.ansi_theme_dark = design.ANSI_DARK
         self.ansi_theme_light = design.ANSI_DARK
         self.register_theme(design.APP_THEME)
