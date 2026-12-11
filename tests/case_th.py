@@ -5,7 +5,10 @@ async def main():
     d = cx.load(); p = cx.new_profile("Practice over socket"); p["method"]="socket"; p["description"]="Same server, through /tmp/mysql.sock"
     try:   # the server's real socket file (Homebrew: /tmp/mysql.sock, Ubuntu: /var/run/mysqld/mysqld.sock)
         import pymysql; c = pymysql.connect(host="127.0.0.1", user="root", password=""); cur = c.cursor()
-        cur.execute("SELECT @@socket"); p["socket"] = cur.fetchone()[0]; c.close()
+        cur.execute("SELECT @@socket"); sockpath = cur.fetchone()[0]; c.close()
+        p["socket"] = sockpath
+        for q in d["profiles"]:            # older socket profiles saved in the test data, too
+            if q.get("method") == "socket": q["socket"] = sockpath
     except Exception as e:
         print("socket lookup:", e)
     d["profiles"].append(p); bad = cx.new_profile("Broken (wrong port)"); bad["port"]=3399; bad["connect_timeout"]=2; d["profiles"].append(bad); cx.save(d)
