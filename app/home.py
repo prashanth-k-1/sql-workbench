@@ -213,20 +213,20 @@ class HomeScreen(Screen[dict | None]):
             with Horizontal(id="home-head"):
                 yield Static(Text.assemble(("Connections", f"bold {TXT}")), id="home-title")
                 yield Static("", classes="spring")
-                yield Button("＋ New", id="h-new", compact=True, tooltip="New connection (N)")
-                yield Button("⤓ Import…", id="h-import", compact=True, tooltip="Add connections from a .json file")
-                yield Button("⤒ Export…", id="h-export", compact=True,
+                yield Button("+ New", id="h-new", compact=True, tooltip="New connection (N)")
+                yield Button("Import…", id="h-import", compact=True, tooltip="Add connections from a .json file")
+                yield Button("Export…", id="h-export", compact=True,
                              tooltip="Save all connections to a .json file (no passwords)")
             yield Static("", id="home-rule")
             with VerticalScroll(id="home-scroll"):
                 yield ItemGrid(id="tiles", min_column_width=46, max_column_width=52, stretch_height=False)
         with Horizontal(id="home-actions"):
-            yield Button("⚡ Connect", id="h-connect", compact=True)
-            yield Button("✎ Edit…", id="h-edit", compact=True)
-            yield Button("🪟 New window", id="h-window", compact=True,
+            yield Button("Connect", id="h-connect", compact=True)
+            yield Button("Edit…", id="h-edit", compact=True)
+            yield Button("New window", id="h-window", compact=True,
                          tooltip="Open this connection in another window, keeping this one (W)")
-            yield Button("⧉ Duplicate", id="h-dup", compact=True)
-            yield Button("✕ Delete…", id="h-del", compact=True)
+            yield Button("Duplicate", id="h-dup", compact=True)
+            yield Button("Delete…", id="h-del", compact=True)
             yield Static("", id="home-status")
         from paths import keys
         yield Static(keys(Text.assemble(

@@ -1,5 +1,5 @@
-"""Look & feel: dark theme (like MySQL Workbench's dark mode) — charcoal panels, orange + blue accents,
-a colour for every action."""
+"""Look & feel: a calm dark "slate" style — rounded cards on a dark window, soft (desaturated) colours,
+one orange accent for the main action, even spacing."""
 
 from __future__ import annotations
 
@@ -10,30 +10,32 @@ from rich.terminal_theme import TerminalTheme
 from textual.theme import Theme
 
 # ---- base (charcoal) ----  (old NAVY_* names kept so other files keep working)
-NAVY_BG = "#15161A"       # window
-NAVY_PANEL = "#1C1E24"    # inside panels
-NAVY_RAISED = "#262932"   # bars, inputs, headers
-PANEL_HI = "#23262E"      # raised cards (ER boxes)
-LINE = "#343846"          # panel borders
-TEXT = "#E6E4E0"          # soft white
-MUTED = "#8F96A3"
+NAVY_BG = "#111318"       # window
+NAVY_PANEL = "#181B22"    # cards
+NAVY_RAISED = "#222630"   # bars, inputs, buttons
+PANEL_HI = "#1E222A"      # raised cards (ER boxes)
+LINE = "#2A2F3A"          # card borders
+HOVER = "#2C313D"         # hover on buttons and rows
+TEXT = "#E3E5EA"          # soft white
+MUTED = "#8A92A2"
+FAINT = "#5C6372"         # hints, key caps
 
 # ---- accents (bright enough to read on charcoal) ----
-ORANGE = "#F28C28"
-ORANGE_SOFT = "#5A3A17"   # dark orange fills (Run button, selection)
-ORANGE_HI = "#73491B"
-BLUE = "#5DA8F5"
-BLUE_SOFT = "#1F3350"
-MINT = "#4CC98A"          # green
-PINK = "#F07AAE"
-LAVENDER = "#A994F7"
-YELLOW = "#E8C15A"
-TEAL = "#4CC4B3"
-CORAL = "#F08A6E"
+ORANGE = "#F09A4A"        # the one accent: Run, Check, focus, the active tab
+ORANGE_SOFT = "#4A3320"   # dark orange fills (selection, cursor row)
+ORANGE_HI = "#5C3F26"
+BLUE = "#7AAEEC"
+BLUE_SOFT = "#1D2C42"
+MINT = "#6CCB97"          # green
+PINK = "#EC8DB6"
+LAVENDER = "#B3A2F2"
+YELLOW = "#E5C470"
+TEAL = "#68C6B8"
+CORAL = "#EE9078"
 GREEN = MINT
-RED = "#F26D6D"
+RED = "#EC7676"
 PURPLE = LAVENDER
-ON_ACCENT = "#15161A"     # text on a bright orange/blue fill
+ON_ACCENT = "#14161B"     # text on the orange fill
 
 # ---- themes (all dark). The chosen one replaces the colours above; it applies when sql starts. ----
 THEMES = {
@@ -81,8 +83,8 @@ APP_THEME = Theme(
         "block-cursor-blurred-foreground": TEXT,
         "footer-background": NAVY_BG,
         "input-selection-background": f"{BLUE} 25%",
-        "scrollbar": LINE,
-        "scrollbar-hover": "#4A5062",
+        "scrollbar": "#2E3440",
+        "scrollbar-hover": "#465063",
         "scrollbar-active": ORANGE,
         "scrollbar-background": NAVY_PANEL,
         "text-muted": MUTED,
@@ -157,63 +159,57 @@ CSS = f"""
 Screen {{ background: {NAVY_BG}; color: {TEXT}; }}
 
 /* ---------- header ---------- */
-#topbar {{ height: 3; background: {NAVY_BG}; padding: 1 2 0 2; }}
+#topbar {{ height: 3; background: {NAVY_BG}; padding: 1 3 0 3; }}
 #topbar Static {{ width: auto; height: 1; }}
-#topbar .sep {{ color: {LINE}; padding: 0 2; }}
-#t-brand {{ text-style: bold; }}
+#topbar .sep {{ color: {LINE}; padding: 0 1; }}
+#t-brand {{ text-style: bold; margin-right: 2; }}
 #topbar .spring {{ width: 1fr; }}
-#t-conn {{ color: {BLUE}; }}
+#t-conn {{ color: {MUTED}; padding: 0 1; background: {NAVY_RAISED}; }}
+#t-conn:hover {{ background: {HOVER}; }}
+#t-db {{ padding: 0 1; }}
 #t-folder {{ color: {MINT}; }}
 
 /* ---------- panels ---------- */
-#main {{ height: 1fr; padding: 0 1; }}
-#sidebar {{ width: 34; border: round {LINE}; background: {NAVY_PANEL}; margin-right: 1; }}
+#main {{ height: 1fr; padding: 0 2; }}
+#sidebar {{ width: 34; border: round {LINE}; background: {NAVY_PANEL}; margin-right: 1; padding: 0 1; }}
 #right {{ width: 1fr; }}
-#work {{ height: 3fr; border: round {LINE}; background: {NAVY_PANEL}; }}
-#results {{ height: 2fr; border: round {LINE}; background: {NAVY_PANEL}; margin-top: 1; }}
+#work {{ height: 3fr; border: round {LINE}; background: {NAVY_PANEL}; padding: 0 1; }}
+#results {{ height: 2fr; border: round {LINE}; background: {NAVY_PANEL}; margin-top: 1; padding: 0 1; }}
 #results.solo {{ display: none; }}
-#sidebar:focus-within {{ border: round {BLUE} 60%; }}
-#work:focus-within {{ border: round {ORANGE} 70%; }}
-#results:focus-within {{ border: round {LAVENDER} 60%; }}
+#sidebar:focus-within, #work:focus-within, #results:focus-within {{ border: round {ORANGE} 55%; }}
 
+/* one tab style everywhere: the active tab is bright text over an orange line */
 Tabs {{ background: transparent; }}
 Tab {{ color: {MUTED}; padding: 0 2; }}
-Tab.-active {{ color: {ORANGE}; text-style: bold; }}
+Tab.-active {{ color: {TEXT}; text-style: bold; }}
 Tab:hover {{ color: {TEXT}; }}
-Tabs:focus .-active {{ background: {ORANGE_HI} 60%; color: {ORANGE}; text-style: bold; }}
+Tabs:focus .-active {{ background: {HOVER}; color: {TEXT}; text-style: bold; }}
 Underline > .underline--bar {{ background: {LINE}; color: {ORANGE}; }}
-#sidebar Tab.-active#--content-tab-db-tab {{ color: {BLUE}; }}
-#sidebar Underline > .underline--bar {{ color: {BLUE}; }}
-#results Tab.-active {{ color: {LAVENDER}; }}
-#results Underline > .underline--bar {{ color: {LAVENDER}; }}
-#filetabs Tab.-active {{ color: {YELLOW}; }}
-#filetabs Underline > .underline--bar {{ color: {YELLOW}; }}
 
 #side-title {{ color: {MUTED}; padding: 0 1; height: 2; content-align: left middle; }}
 #side-head {{ height: 2; padding: 1 1 0 1; }}
-#side-head #b-newfile {{ width: 1fr; height: 1; color: {GREEN}; background: {NAVY_RAISED}; border: none;
-    text-style: bold; }}
-#side-head #b-newfile:hover {{ background: #303441; }}
+#side-head #b-newfile {{ width: 1fr; height: 1; color: {TEXT}; background: {NAVY_RAISED}; border: none; }}
+#side-head #b-newfile:hover {{ background: {HOVER}; color: {ORANGE}; }}
 DirectoryTree, DbTree, Tree {{ background: {NAVY_PANEL}; color: {TEXT}; }}
-DirectoryTree > .directory-tree--folder {{ color: {ORANGE}; text-style: bold; }}
+DirectoryTree > .directory-tree--folder {{ color: {TEXT}; text-style: bold; }}
 DirectoryTree > .directory-tree--file {{ color: {TEXT}; }}
-DirectoryTree > .directory-tree--extension {{ color: {BLUE}; text-style: italic; }}
-Tree > .tree--cursor {{ background: {ORANGE_SOFT} 60%; color: {TEXT}; text-style: bold; }}
+DirectoryTree > .directory-tree--extension {{ color: {MUTED}; text-style: none; }}
+Tree > .tree--cursor {{ background: {HOVER}; color: {TEXT}; text-style: bold; }}
 Tree:focus > .tree--cursor {{ background: {ORANGE_SOFT}; }}
 Tree > .tree--guides {{ color: {LINE}; }}
-Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 50%; }}
+Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 60%; }}
 
 /* ---------- editor ---------- */
 #nofile {{ height: 1fr; padding: 1 1; background: {NAVY_PANEL}; }}
 #filebar {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; color: {MUTED}; }}
 #editor {{ background: {NAVY_PANEL}; }}
 
-#edbar {{ height: 2; background: {NAVY_PANEL}; border-top: solid {LINE}; padding: 0 1; }}
+#edbar {{ height: 2; background: {NAVY_PANEL}; border-top: solid {LINE}; padding: 0 0; }}
 #edbar Button {{ height: 1; width: auto; min-width: 4; margin: 0 1 0 0; padding: 0 2; background: {NAVY_RAISED};
                  border: none; color: {TEXT}; text-style: none; }}
-#edbar Button:hover {{ background: #303441; }}
+#edbar Button:hover {{ background: {HOVER}; }}
 #edbar #b-run {{ background: {ORANGE}; color: {ON_ACCENT}; border: none; text-style: bold; }}
-#edbar #b-run:hover {{ background: #FFA448; }}
+#edbar #b-run:hover {{ background: #F6AE68; }}
 #edbar #b-stop {{ background: #3A2226; color: {RED}; }}
 #edbar #b-stop:disabled {{ background: #251D20; color: #7A4A4E; text-opacity: 100%; }}
 #edbar .vsep {{ width: 1; height: 1; color: {LINE}; margin: 0 1; }}
@@ -222,15 +218,14 @@ Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 50%; }}
 #edbar SelectCurrent {{ background: {NAVY_RAISED}; border: none; height: 1; color: {BLUE}; }}
 #results {{ border-title-align: right; border-title-color: {MUTED}; }}
 
-#output {{ background: {NAVY_PANEL}; padding: 1 2; color: {TEXT}; }}
+#output {{ background: {NAVY_PANEL}; padding: 1 1; color: {TEXT}; }}
 RichLog {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 
 /* ---------- bottom bar ---------- */
-#footbar {{ height: 2; background: {NAVY_BG}; border-top: solid {LINE}; padding: 0 1; }}
-#footbar Button {{ height: 1; width: auto; min-width: 4; padding: 0 2; margin: 0 1 0 0; background: {NAVY_RAISED};
-                   border: none; color: {TEXT}; text-style: none; }}
-#footbar Button:hover {{ color: {ORANGE}; background: #303441; }}
-#footbar Button {{ color: {MUTED}; }}
+#footbar {{ height: 2; background: {NAVY_BG}; padding: 1 3 0 3; }}
+#footbar Button {{ height: 1; width: auto; min-width: 4; padding: 0 1; margin: 0 2 0 0; background: transparent;
+                   border: none; color: {MUTED}; text-style: none; }}
+#footbar Button:hover {{ color: {TEXT}; background: {NAVY_RAISED}; }}
 #footbar #f-quit_app:hover {{ color: {RED}; }}
 #keys-dialog {{ width: 144; max-width: 96%; max-height: 92%; }}
 #keys-scroll {{ height: 1fr; margin: 1 0; }}
@@ -241,24 +236,31 @@ RichLog {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 {_per_button()}
 
 /* ---------- buttons, tables, forms used elsewhere ---------- */
-.toolbar {{ background: {NAVY_RAISED}; }}
-.toolbar Button {{ color: {BLUE}; background: transparent; }}
-.toolbar Button:hover {{ background: {BLUE} 12%; }}
+.toolbar {{ background: transparent; }}
+.toolbar Button {{ color: {MUTED}; background: transparent; padding: 0 1; }}
+.toolbar Button:hover {{ background: {HOVER}; color: {TEXT}; }}
 .status {{ background: {NAVY_RAISED}; color: {TEXT}; }}
-.dialog {{ background: {NAVY_PANEL}; border: round {ORANGE}; color: {TEXT}; }}
-ModalScreen {{ background: #000000 55%; }}
-Button {{ background: {NAVY_RAISED}; color: {TEXT}; border-top: tall #343846; border-bottom: tall #101115; }}
-Button:hover {{ background: #303441; }}
-Button.-primary {{ background: {ORANGE}; color: {ON_ACCENT}; border-top: tall #FFA448; border-bottom: tall #B5651A; }}
-Button.-success {{ background: #1E3A2C; color: {MINT}; border-top: tall #285040; border-bottom: tall #12241B; }}
-Button.-error {{ background: #3A2226; color: {RED}; border-top: tall #4D2A30; border-bottom: tall #221417; }}
-Button.-warning {{ background: #3A3220; color: {YELLOW}; border-top: tall #4D4228; border-bottom: tall #221D12; }}
+.dialog {{ background: {NAVY_PANEL}; border: round #3A4150; color: {TEXT}; padding: 1 3; }}
+ModalScreen {{ background: #000000 60%; }}
+/* flat buttons: a soft block, no bevel; the colour says what kind of action it is */
+Button {{ height: 1; min-width: 10; padding: 0 3; background: {NAVY_RAISED}; color: {TEXT}; border: none; }}
+Button:hover {{ background: {HOVER}; }}
+Button:focus {{ text-style: bold; background: {HOVER}; }}
+Button.-primary {{ background: {ORANGE}; color: {ON_ACCENT}; text-style: bold; }}
+Button.-primary:hover, Button.-primary:focus {{ background: #F6AE68; }}
+Button.-success {{ background: #1D3529; color: {MINT}; }}
+Button.-error {{ background: #3A2327; color: {RED}; }}
+Button.-warning {{ background: #37301F; color: {YELLOW}; }}
+.dialog OptionList {{ border: round {LINE}; padding: 0 1; }}
+.dialog OptionList:focus {{ border: round {ORANGE} 50%; }}
+.dialog Input {{ border: round {LINE}; height: 3; }}
+.dialog Input:focus {{ border: round {ORANGE} 60%; }}
 Button.-textual-compact {{ border: none; }}
 DataTable {{ background: {NAVY_PANEL}; color: {TEXT}; }}
-DataTable > .datatable--header {{ background: {NAVY_RAISED}; color: {BLUE}; text-style: bold; }}
-DataTable > .datatable--cursor {{ background: {ORANGE_SOFT}; color: #FFE2C2; }}
-DataTable > .datatable--hover {{ background: {BLUE_SOFT} 60%; }}
-DataTable > .datatable--even-row {{ background: #20222A; }}
+DataTable > .datatable--header {{ background: {NAVY_PANEL}; color: {MUTED}; text-style: bold; }}
+DataTable > .datatable--cursor {{ background: {ORANGE_SOFT}; color: {TEXT}; }}
+DataTable > .datatable--hover {{ background: {HOVER}; }}
+DataTable > .datatable--even-row {{ background: #1C2028; }}
 DataTable > .datatable--fixed {{ background: {NAVY_RAISED}; }}
 Checkbox {{ background: transparent; color: {TEXT}; }}
 Checkbox > .toggle--button {{ color: {NAVY_PANEL}; background: {LINE}; }}
@@ -270,52 +272,53 @@ OptionList {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 OptionList > .option-list--option-highlighted {{ background: #343A48; color: {TEXT}; text-style: bold; }}
 Select > SelectOverlay {{ background: {NAVY_PANEL}; }}
 SelectCurrent {{ background: {NAVY_RAISED}; color: {TEXT}; }}
-Input {{ background: #121317; color: {TEXT}; border: tall {LINE}; }}
+Input {{ background: #13151B; color: {TEXT}; border: tall {LINE}; }}
 Input > .input--cursor {{ background: transparent; color: {TEXT}; text-style: none; }}
-Input:focus {{ border: tall {BLUE}; }}
+Input:focus {{ border: tall {ORANGE} 70%; }}
 Input > .input--placeholder {{ color: #5F6672; }}
-Input.-textual-compact {{ border: none; height: 1; background: #121317; }}
-Input.-textual-compact:focus {{ border: none; background: {BLUE_SOFT}; }}
+Input.-textual-compact {{ border: none; height: 1; background: #13151B; }}
+Input.-textual-compact:focus {{ border: none; background: {HOVER}; }}
 TextArea {{ background: {NAVY_PANEL}; }}
-Toast {{ background: {NAVY_PANEL}; color: {TEXT}; }}
-Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
+Toast {{ background: {NAVY_RAISED}; color: {TEXT}; border-left: outer {ORANGE}; }}
+Tooltip {{ background: {NAVY_RAISED}; color: {TEXT}; border: round #3A4150; padding: 0 1; }}
 
-/* ---------- home (connection tiles) — dark, like Workbench's welcome page ---------- */
-#home {{ background: #15161A; }}
-#home-top {{ height: 3; padding: 1 3 0 3; background: #1B1C21; border-bottom: solid #2A2D36; }}
+/* ---------- home (connection tiles) ---------- */
+#home {{ background: {NAVY_BG}; }}
+#home-top {{ height: 3; padding: 1 4 0 4; background: {NAVY_BG}; }}
 #home-top Static {{ width: auto; height: 1; }}
 #home-top .spring {{ width: 1fr; }}
-#home-welcome {{ height: auto; padding: 1 3 0 3; }}
+#home-welcome {{ height: auto; padding: 1 4 0 4; }}
 #home-welcome Static {{ height: auto; }}
-#home-body {{ padding: 0 3; height: 1fr; }}
+#home-body {{ padding: 0 4; height: 1fr; }}
 #home-head {{ height: 1; margin: 2 0 0 0; }}
 #home-head Static {{ width: auto; }}
 #home-head .spring {{ width: 1fr; }}
 #home-head Button {{ height: 1; width: auto; min-width: 0; margin-left: 2; padding: 0 1; border: none;
-                     background: transparent; color: #5DA8F5; text-style: bold; }}
-#home-head Button:hover {{ background: #24324A; color: #9CCBFF; }}
-#home-head Button:focus {{ background: #24324A; text-style: bold; }}
-#home-rule {{ height: 1; border-bottom: solid #2A2D36; margin-bottom: 1; }}
-#home-scroll {{ height: 1fr; background: #15161A; scrollbar-background: #15161A; scrollbar-color: #343846; }}
-#tiles {{ grid-gutter: 1 2; background: #15161A; }}
-.tile {{ height: 9; min-height: 9; padding: 1 2; background: #1F2127; border: tall #2C2F39; }}
-.tile:hover {{ background: #252830; border: tall #4A5062; }}
-.tile:focus {{ background: #262A34; border: tall #F28C28; }}
-.tile.add {{ border: dashed #3E4352; background: #18191E; content-align: center middle; text-align: center; }}
-.tile.add:hover, .tile.add:focus {{ border: dashed #F28C28; background: #1F2127; }}
-#home-actions {{ height: 4; padding: 1 3 1 3; background: #1B1C21; border-top: solid #2A2D36; }}
+                     background: transparent; color: {MUTED}; }}
+#home-head Button:hover, #home-head Button:focus {{ background: {NAVY_RAISED}; color: {TEXT}; }}
+#home-rule {{ height: 1; border-bottom: solid {LINE}; margin-bottom: 1; }}
+#home-scroll {{ height: 1fr; background: {NAVY_BG}; scrollbar-background: {NAVY_BG}; scrollbar-color: {LINE}; }}
+#tiles {{ grid-gutter: 1 2; background: {NAVY_BG}; }}
+.tile {{ height: 9; min-height: 9; padding: 1 2; background: {NAVY_BG}; border: round {LINE}; }}
+.tile:hover {{ border: round #48505F; }}
+.tile:focus {{ border: round {ORANGE}; }}
+.tile.add {{ border: round {LINE}; background: {NAVY_BG}; content-align: center middle; text-align: center;
+             color: {MUTED}; }}
+.tile.add:hover, .tile.add:focus {{ border: round {ORANGE}; color: {TEXT}; }}
+#home-actions {{ height: 3; padding: 1 4 0 4; background: {NAVY_BG}; border-top: solid {LINE}; }}
 #home-actions Button {{ height: 1; width: auto; min-width: 0; margin-right: 2; padding: 0 2; border: none;
-                        background: #2A2D36; color: #ECEAE6; text-style: bold; }}
-#home-actions Button:hover {{ background: #343846; }}
-#home-actions #h-connect {{ background: #F28C28; color: #15161A; }}
-#home-actions #h-connect:hover {{ background: #FFA448; }}
-#home-actions #h-del {{ background: #3A2226; color: #F26D6D; }}
-#home-actions #h-del:hover {{ background: #4D2A30; }}
-#home-status {{ width: 1fr; height: 1; padding-left: 2; color: #9097A3; }}
-#home-keys {{ height: 1; padding: 0 3; background: #1B1C21; color: #646B78; }}
+                        background: {NAVY_RAISED}; color: {TEXT}; }}
+#home-actions Button:hover {{ background: {HOVER}; }}
+#home-actions #h-connect {{ background: {ORANGE}; color: {ON_ACCENT}; text-style: bold; }}
+#home-actions #h-connect:hover {{ background: #F6AE68; }}
+#home-actions #h-del {{ background: transparent; color: {RED}; }}
+#home-actions #h-del:hover {{ background: #3A2327; }}
+#home-status {{ width: 1fr; height: 1; padding-left: 2; color: {MUTED}; }}
+#home-keys {{ height: 2; padding: 1 4 0 4; background: {NAVY_BG}; color: {FAINT}; }}
 
 /* ---------- result panes ---------- */
-.rbar Button.on {{ background: {BLUE_SOFT}; color: {BLUE}; text-style: bold; }}
+.rbar {{ padding: 0 0; }}
+.rbar Button.on, #r-chartview .toolbar Button.on {{ background: {NAVY_RAISED}; color: {TEXT}; text-style: bold; }}
 .rbar .vsep {{ width: 1; color: {LINE}; margin: 0 1; }}
 .rbar .rspring {{ width: 1fr; }}
 .rbar #r-value, .rbar #r-inserts, .rbar #r-edit {{ display: none; }}
@@ -327,7 +330,6 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #r-statsview {{ height: 1fr; padding: 0 2; }}
 #r-chartview {{ height: 1fr; }}
 #rc-scroll {{ height: 1fr; padding: 1 2; }}
-#r-chartview .toolbar Button.on {{ background: {BLUE_SOFT}; color: {BLUE}; text-style: bold; }}
 #r-mapview {{ height: 1fr; padding: 0 2; overflow-x: auto; }}
 #r-maptext {{ width: auto; }}
 .valview {{ width: 90%; height: 85%; }}
@@ -345,25 +347,25 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #edrow {{ height: 1fr; }}
 #edrow #editor {{ width: 1fr; }}
 #helppanel {{ width: 46; border-left: solid {LINE}; background: {NAVY_PANEL}; }}
-#help-head {{ height: 1; padding: 0 1; background: {NAVY_RAISED}; }}
+#help-head {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
 #help-title {{ width: 1fr; color: {ORANGE}; }}
 #help-head Button {{ width: 3; min-width: 3; height: 1; background: transparent; color: {MUTED}; }}
 #help-scroll {{ height: 1fr; padding: 0 1; }}
-#practice {{ width: 52; border-left: solid {LINE}; background: {NAVY_PANEL}; }}
+#practice {{ width: 54; border-left: solid {LINE}; background: {NAVY_PANEL}; padding-left: 1; }}
 #tl-bar {{ height: 1; }}
 #tl-title {{ width: 1fr; }}
 #tl-bar Button {{ margin-left: 1; }}
 #tl-main {{ height: 1fr; }}
 #tl-grid {{ width: 3fr; }}
 #tl-detail {{ width: 2fr; border-left: solid {LINE}; padding: 0 1; }}
-#pr-head {{ height: 1; padding: 0 1; background: {NAVY_RAISED}; }}
+#pr-head {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
 #pr-title {{ width: 1fr; color: {ORANGE}; }}
 #pr-score {{ width: auto; margin-right: 1; }}
 #pr-head Button {{ width: 3; min-width: 3; height: 1; background: transparent; color: {MUTED}; }}
 #pr-list {{ height: 1fr; max-height: 35%; border: none; background: {NAVY_PANEL}; padding: 0; }}
 #pr-body {{ height: 1fr; padding: 0 1; border-top: solid {LINE}; }}
 #pr-feedback {{ margin-top: 1; }}
-#pr-bar {{ height: 1; padding: 0 1; background: {NAVY_RAISED}; }}
+#pr-bar {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
 #pr-bar Button {{ margin-right: 1; min-width: 6; background: {NAVY_RAISED}; color: {TEXT}; }}
 #pr-bar Button.primary {{ background: {ORANGE}; color: {ON_ACCENT}; text-style: bold; }}
 #pr-bar2, #pr-modes {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}

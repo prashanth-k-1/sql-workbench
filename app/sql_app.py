@@ -519,9 +519,9 @@ class SqlPractice(App):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="topbar"):
-            yield Static(Text.assemble(("⛁ ", design.ORANGE), ("sql", "bold")), id="t-brand")
-            yield Static("│", classes="sep")
+            yield Static(Text(" ⛁ sql ", style=f"bold {design.ON_ACCENT} on {design.ORANGE}"), id="t-brand")
             yield Static(id="t-conn")
+            yield Static("/", classes="sep")
             yield Static(id="t-db")
             yield Static("", classes="spring")
             yield Static(id="t-tx")
@@ -602,10 +602,13 @@ class SqlPractice(App):
                                       auto_scroll=False)
         with Horizontal(id="footbar"):
             for icon, label, action, key in self.FOOT:
-                yield Button(f"{icon} {label}", id=f"f-{action}", compact=True, tooltip=f"{label}  ({key})")
+                yield Button(Text.assemble((keys(key), design.FAINT), "  ", label), id=f"f-{action}", compact=True,
+                             tooltip=keys(f"{label}  ({key})"))
             yield Static("", classes="spring")
-            yield Button("⌨ Keys", id="f-keys", compact=True, tooltip="Every keyboard shortcut")
-            yield Button(keys("⎋ Quit ⌥Q"), id="f-quit_app", compact=True, tooltip=keys("Quit  (⌥Q)"))
+            yield Button(Text.assemble(("F12", design.FAINT), "  Keys"), id="f-keys", compact=True,
+                         tooltip="Every keyboard shortcut")
+            yield Button(Text.assemble((keys("⌥Q"), design.FAINT), "  Quit"), id="f-quit_app", compact=True,
+                         tooltip=keys("Quit  (⌥Q)"))
 
     @on(Button.Pressed, "#b-newfile")
     def new_file_pressed(self) -> None:
@@ -691,7 +694,8 @@ class SqlPractice(App):
         w = event.size.width
         for icon, label, action, _key in self.FOOT:
             b = self.query_one(f"#f-{action}", Button)
-            b.label = keys(f"{icon} {label} {_key}") if w >= 190 else (f"{icon} {label}" if w >= 135 else icon)
+            b.label = (Text.assemble((keys(_key), design.FAINT), "  ", label) if w >= 110 else
+                       Text(label) if w >= 70 else Text(icon))
         # editor toolbar: measured once the new layout is in place
         self.call_after_refresh(self.fit_edbar)
         try:
@@ -869,8 +873,11 @@ class SqlPractice(App):
 
     def update_bars(self) -> None:
         icon = engines.ICONS[engines.engine(dbx.ACTIVE)] if not engines.is_mysql(dbx.ACTIVE) else "💻"
-        self.query_one("#t-conn", Static).update(Text(f"{icon} {dbx.ACTIVE['name']}  ›  ", style=design.MUTED))
-        self.query_one("#t-db", Static).update(Text(self.db or "no database — ⌥D picks one", style=f"bold {design.ORANGE}"))
+        self.query_one("#t-conn", Static).update(Text.assemble(("● ", design.GREEN), (f"{icon} {dbx.ACTIVE['name']}",
+                                                                                       design.TEXT)))
+        self.query_one("#t-db", Static).update(
+            Text(self.db, style=f"bold {design.TEXT}") if self.db else
+            Text(keys("no database — ⌥D picks one"), style=design.MUTED))
         if self.current:
             dirty = self.editor.text != self.saved_text
             mark = "  [yellow]● unsaved[/yellow]" if dirty else "  [green]✓ saved[/green]"

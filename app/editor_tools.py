@@ -646,7 +646,7 @@ class PickScreen(ModalScreen[str | None]):
             opts = []
             for key, label in self.items:
                 if key.startswith("§"):
-                    opts.append(Option(Text(f"── {label} ", style=f"bold {design.ORANGE}"), id=key, disabled=True))
+                    opts.append(Option(Text(label.upper(), style=f"bold {design.MUTED}"), id=key, disabled=True))
                 else:
                     opts.append(Option(label, id=key))
             yield OptionList(*opts, id="pick-list")
