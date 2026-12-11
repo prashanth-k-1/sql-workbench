@@ -25,7 +25,7 @@ import design
 import editor_tools as et
 import engines
 import prefs
-from paths import DATA
+from paths import DATA, keys
 
 LAB = "sql_practice_lab"
 LAB_FILE = DATA / "practice_lab.sqlite"        # used when there's no MySQL: same exercises on SQLite
@@ -321,7 +321,7 @@ class PracticePanel(Vertical):
         with Horizontal(id="pr-head"):
             yield Static(Text("🎓 Practice", style="bold"), id="pr-title")
             yield Static("", id="pr-score")
-            yield Button("✕", id="pr-close", compact=True, tooltip="Close practice (⌥P)")
+            yield Button("✕", id="pr-close", compact=True, tooltip=keys("Close practice (⌥P)"))
         yield OptionList(id="pr-list")
         with VerticalScroll(id="pr-body"):
             yield Static(id="pr-task")
@@ -427,7 +427,7 @@ class PracticePanel(Vertical):
             return
         app = self.app
         if not app.current:
-            self.query_one("#pr-feedback", Static).update(Text("Open a file first (⌥N).", style=design.YELLOW))
+            self.query_one("#pr-feedback", Static).update(Text(keys("Open a file first (⌥N)."), style=design.YELLOW))
             return
         sel = app.editor.selected_text
         sql = sel if sel.strip() else et.statement_at(app.editor.text, app.cursor_offset())

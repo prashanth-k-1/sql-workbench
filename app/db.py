@@ -1,4 +1,4 @@
-"""Small MySQL helper layer for the SQL Practice app (uses PyMySQL).
+"""Small MySQL helper layer for sql (uses PyMySQL).
 
 Connects as root on 127.0.0.1. If you later give root a password, put it in
 ~/.my.cnf under [client] (password=...) and both this app and `mysql` will use it.
@@ -278,7 +278,7 @@ def remember_root_password(password: str) -> None:
         cp.remove_option("client", "password")
     fd = os.open(MY_CNF, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        f.write("# Written by SQL Practice (sql). mysql, mysqldump and the sql app read this.\n")
+        f.write("# Written by sql. mysql, mysqldump and the sql app read this.\n")
         cp.write(f)
     os.chmod(MY_CNF, 0o600)
 
@@ -369,7 +369,7 @@ def routine_params(dbname: str, name: str) -> list[str]:
 
 def model_sql(dbname: str) -> str:
     """The whole database structure as one script (Workbench's 'forward engineer')."""
-    out = [f"-- Structure of `{dbname}` (no data), made by SQL Practice on {today()}",
+    out = [f"-- Structure of `{dbname}` (no data), made by sql on {today()}",
            f"CREATE DATABASE IF NOT EXISTS {q(dbname)};", f"USE {q(dbname)};", "SET FOREIGN_KEY_CHECKS = 0;", ""]
     for t, ty in tables(dbname):
         if ty == "VIEW":

@@ -12,6 +12,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Static
 
 import design
+from paths import IN_SQL_APP, keys
 
 GROUPS = [
     ("Run", [("⌥R  /  F5", "Run the whole file (or the selection)"),
@@ -53,11 +54,11 @@ def render() -> Table:
         c.add_column(style=f"bold {design.ORANGE}", no_wrap=True, width=13)
         c.add_column(style=design.TEXT, width=50)
     half = (len(GROUPS) + 1) // 2
-    for i, (title, keys) in enumerate(GROUPS):
+    for i, (title, keys_) in enumerate(GROUPS):
         c = cols[0 if i < half else 1]
         c.add_row(Text(title, style=f"bold {design.BLUE}"), "")
-        for k, what in keys:
-            c.add_row(k, what)
+        for k, what in keys_:
+            c.add_row(keys(k), keys(what))
         c.add_row("", "")
     grid.add_row(*cols)
     return grid
@@ -72,7 +73,8 @@ class KeysScreen(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog wide", id="keys-dialog"):
             yield Static(Text("⌨ Keyboard shortcuts", style="bold"))
-            yield Static(Text("⌥ is the Option key. Each ⌥ shortcut also works with Ctrl (Ctrl+R, Ctrl+S…).",
+            yield Static(Text("⌘ is the Command key. The ⌥ (Option) and Ctrl versions work too." if IN_SQL_APP else
+                              "⌥ is the Option key. Each ⌥ shortcut also works with Ctrl (Ctrl+R, Ctrl+S…).",
                               style=design.MUTED))
             with VerticalScroll(id="keys-scroll"):
                 yield Static(render())

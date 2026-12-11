@@ -318,6 +318,10 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 /* ---------- result panes ---------- */
 .rbar Button.on {{ background: {BLUE_SOFT}; color: {BLUE}; text-style: bold; }}
 .rbar .vsep {{ width: 1; color: {LINE}; margin: 0 1; }}
+.rbar .rspring {{ width: 1fr; }}
+.rbar #r-value, .rbar #r-inserts, .rbar #r-edit {{ display: none; }}
+.rbar .pageinfo {{ margin-right: 2; }}
+.rbar #r-apply, .rbar #r-discard {{ display: none; }}
 .rswitch {{ height: 1fr; }}
 #r-formview {{ height: 1fr; }}
 #rf-table {{ height: 1fr; }}
@@ -385,6 +389,8 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #mdl-note {{ height: auto; padding: 0 1; }}
 #mdl-bar .vsep {{ width: 3; color: {LINE}; content-align: center middle; }}
 #mdl-bar Button {{ margin-right: 1; }}
+#mdl-bar .vsep, #mdl-bar #mdl-saveas, #mdl-bar #mdl-edit, #mdl-bar #mdl-del, #mdl-bar #mdl-unrel,
+#mdl-bar #mdl-objects, #mdl-bar #mdl-sync, #mdl-bar #mdl-picture, #mdl-bar #mdl-export {{ display: none; }}
 #mt-dialog {{ width: 110; max-height: 95%; }}
 #mt-cols {{ height: 16; }}
 #mt-name {{ width: 40; }}

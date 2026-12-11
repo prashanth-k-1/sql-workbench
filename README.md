@@ -8,7 +8,7 @@ It also works with PostgreSQL, SQLite and SQL Server.
 Open Terminal and paste:
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/prashanth-k-1/sql-workbench/main/install.sh)"
 ```
 
 That's all. The installer fetches whatever is missing (Homebrew, Python, MySQL), starts MySQL, installs
@@ -99,3 +99,7 @@ full list.
 
 macOS 12 or newer (Apple silicon or Intel). Any terminal works; Ghostty, iTerm2 and WezTerm also show
 a hand pointer over buttons. Make the window at least 100 columns wide.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

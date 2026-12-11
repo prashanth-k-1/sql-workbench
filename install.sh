@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-command installer for sql (terminal SQL workbench) on macOS.
 #
-#   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh)"
+#   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/prashanth-k-1/sql-workbench/main/install.sh)"
 #
 # It installs everything that's missing: Homebrew, Python, MySQL (and starts it), the app, its
 # libraries and the `sql` command. Running it again is safe: it only adds what's missing and updates
@@ -11,7 +11,7 @@
 #   SQL_PREFIX=/folder    where the app goes (default ~/.local/share/sql-workbench)
 
 set -u
-REPO_URL="${SQL_REPO:-https://github.com/OWNER/REPO.git}"
+REPO_URL="${SQL_REPO:-https://github.com/prashanth-k-1/sql-workbench.git}"
 PREFIX="${SQL_PREFIX:-$HOME/.local/share/sql-workbench}"
 BIN_DIR="$HOME/.local/bin"
 MARK="# added by the sql installer"

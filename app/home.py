@@ -196,7 +196,7 @@ class HomeScreen(Screen[dict | None]):
     def compose(self) -> ComposeResult:
         n = len(self.data["profiles"])
         with Horizontal(id="home-top"):
-            yield Static(Text.assemble(("⛁ ", f"bold {ORANGE}"), ("SQL Practice", f"bold {TXT}")), id="home-brand")
+            yield Static(Text.assemble(("⛁ ", f"bold {ORANGE}"), ("sql", f"bold {TXT}")), id="home-brand")
             yield Static("", classes="spring")
             yield Static(Text(f"{n} connection{'s' if n != 1 else ''}", style=MUTED), id="home-count")
         with Vertical(id="home-welcome"):
@@ -206,8 +206,9 @@ class HomeScreen(Screen[dict | None]):
             yield Static(Text("Pick a connection to open it — MySQL, PostgreSQL, SQL Server or SQLite. Your files, results and tools "
                               "open on that server.", style=MUTED))
             if first:
-                yield Static(Text("New here? Press Enter to connect, open welcome.sql on the left, and press ⌥P any time "
-                                  "for practice exercises. ⌨ Keys at the bottom lists every shortcut.", style=MUTED))
+                from paths import keys
+                yield Static(keys(Text("New here? Press Enter to connect, open welcome.sql on the left, and press ⌥P any time "
+                                  "for practice exercises. ⌨ Keys at the bottom lists every shortcut.", style=MUTED)))
         with Vertical(id="home-body"):
             with Horizontal(id="home-head"):
                 yield Static(Text.assemble(("Connections", f"bold {TXT}")), id="home-title")
@@ -227,12 +228,13 @@ class HomeScreen(Screen[dict | None]):
             yield Button("⧉ Duplicate", id="h-dup", compact=True)
             yield Button("✕ Delete…", id="h-del", compact=True)
             yield Static("", id="home-status")
-        yield Static(Text.assemble(
+        from paths import keys
+        yield Static(keys(Text.assemble(
             ("Enter", f"bold {TXT}"), " connect   ", ("←→↑↓", f"bold {TXT}"), " move   ",
             ("W", f"bold {TXT}"), " new window   ", ("E", f"bold {TXT}"), " edit   ", ("D", f"bold {TXT}"), " duplicate   ", ("N", f"bold {TXT}"), " new   ",
             ("Del", f"bold {TXT}"), " delete   ", ("Esc", f"bold {TXT}"),
             " " + ("open without connecting" if self.first else "back to the editor") + "   ",
-            ("⌥Q", f"bold {TXT}"), " quit", style=DIM), id="home-keys")
+            ("⌥Q", f"bold {TXT}"), " quit", style=DIM)), id="home-keys")
 
     async def on_mount(self) -> None:
         await self.fill(self.auto_connect)

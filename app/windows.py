@@ -1,4 +1,4 @@
-"""Several connections at once: open another SQL Practice window on a chosen connection.
+"""Several connections at once: open another sql window on a chosen connection.
 
 Workbench keeps one tab per open connection; a terminal app does the same with one window per connection.
 The new window runs its own `sql` (own connection, own transaction) and starts on Home, connecting to

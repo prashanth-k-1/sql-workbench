@@ -1,4 +1,4 @@
-"""Open MySQL Workbench model files (.mwb) as SQL Practice models.
+"""Open MySQL Workbench model files (.mwb) as sql models.
 
 A .mwb is a zip; inside, document.mwb.xml holds Workbench's object tree ("GRT"):
   workbench.Document → physicalModels → catalog → schemata (db.mysql.Schema)

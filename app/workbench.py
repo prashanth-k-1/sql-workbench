@@ -1,4 +1,4 @@
-"""Workbench features for the SQL Practice app: database tree, table data grid,
+"""Workbench features for sql: database tree, table data grid,
 structure editor, table designer, ER diagram, CSV import, server status."""
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from textual.widgets import (Button, Checkbox, DataTable, Input, Label, Select, 
 
 import connections as cx
 import db
+import paths
 from db import lit, q
 
 TYPES = ["INT", "BIGINT", "TINYINT", "SMALLINT", "DECIMAL(10,2)", "FLOAT", "DOUBLE",
@@ -458,7 +459,7 @@ class DbTree(Tree):
             for i in range(0, min(len(msg), 180), 32):
                 self.root.add_leaf(Text(msg[i:i + 32], style="dim"))
             self.root.add_leaf(Text("↻ Retry", style="bold"), data=("refresh",))
-            self.root.add_leaf(Text("🔌 Connections… (⌥K)", style="blue"), data=("connections",))
+            self.root.add_leaf(Text(paths.keys("🔌 Connections… (⌥K)"), style="blue"), data=("connections",))
             return
         self.root.add_leaf(Text(f"{engines.ICONS[eng]} {engines.label(p)} · {p['name']}", style="bold"))
         for d in dbs:
@@ -515,7 +516,7 @@ class DbTree(Tree):
             if cx.is_local(db.ACTIVE):
                 self.root.add_leaf(Text("Server stopped? brew services start mysql", style="dim"))
             self.root.add_leaf(Text("↻ Retry", style="bold"), data=("refresh",))
-            self.root.add_leaf(Text("🔌 Connections… (⌥K)", style="blue"), data=("connections",))
+            self.root.add_leaf(Text(paths.keys("🔌 Connections… (⌥K)"), style="blue"), data=("connections",))
             self.root.add_leaf(Text("⚙ Server (start / stop)", style="blue"), data=("server",))
             return
         fk = {(r[0], r[1], r[2]): f"{r[3]}.{r[4]}" for r in fkrows}

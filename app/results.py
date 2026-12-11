@@ -730,24 +730,27 @@ class ResultPane(TabPane):
             yield Button("📊 Stats", id="r-stats", compact=True, tooltip="What MySQL did to get these rows")
             if self.geo_cols:
                 yield Button("🗺 Map", id="r-map", compact=True, tooltip="Draw every map shape of the result together")
-            yield Static("│", classes="vsep")
             if self.edit:
+                yield Static("│", classes="vsep")
                 yield Button("✎ Edit", id="r-edit", compact=True, tooltip="Edit the selected cell (or press Enter)")
                 yield Button("＋ Row", id="r-add", compact=True)
                 yield Button("✕ Row", id="r-del", compact=True, tooltip="Mark the selected row for deletion")
                 yield Button("✓ Apply", id="r-apply", compact=True, disabled=True)
                 yield Button("↺ Discard", id="r-discard", compact=True, disabled=True)
-                yield Static("│", classes="vsep")
+            yield Static("", classes="rspring")
+            info = Static(f"{self.total} row{'s' if self.total != 1 else ''}{more} · {self.ms:.0f} ms"
+                          + ("" if self.edit else " · read-only"), classes="pageinfo")
+            info.tooltip = (None if self.edit else (self.why or "read-only") +
+                            "\nRight-click a cell (or press M) for its menu; V opens a long value.")
+            yield info
+            yield Button("⤓ Export…", id="r-export", compact=True, tooltip="CSV, TSV, JSON, XML, HTML, Markdown, SQL")
+            yield Button("⋯", id="r-more", compact=True, tooltip="Open value (V) · Copy as INSERTs")
             yield Button("🔍 Value", id="r-value", compact=True, tooltip="Open the selected value (V): "
                                                                           "long text, JSON, map shapes, binary")
-            yield Button("⤓ Export…", id="r-export", compact=True, tooltip="CSV, TSV, JSON, XML, HTML, Markdown, SQL")
             yield Button("⧉ INSERTs", id="r-inserts", compact=True)
-            yield Static(f"  {self.total} row(s){more} · {self.ms:.0f} ms · {first_line(self.stmt, 40)}",
-                         classes="pageinfo")
-        yield Static(Text(f" ✎ editable: {self.edit['db']}.{self.edit['table']} — Enter edits a cell · "
-                          "right-click or M: cell menu · changes are saved when you press ✓ Apply", style="green")
-                     if self.edit else Text(f" {self.why} · right-click or M: cell menu · V: open value",
-                                            style="dim"), classes="r-note")
+        if self.edit:
+            yield Static(Text(f" ✎ {self.edit['table']} is editable: Enter changes a cell, ✓ Apply saves",
+                              style="green"), classes="r-note")
         with ContentSwitcher(initial="r-gridview", classes="rswitch"):
             yield RGrid(zebra_stripes=True, cursor_type="cell", classes="rgrid", id="r-gridview")
             with Vertical(id="r-formview"):
@@ -914,6 +917,7 @@ class ResultPane(TabPane):
             ap.label = f"✓ Apply ({n})" if n else "✓ Apply"
             ap.disabled = not n
             self.query_one("#r-discard", Button).disabled = not n
+            ap.display = self.query_one("#r-discard", Button).display = bool(n)   # only while there is something to save
         if self.query_one(ContentSwitcher).current == "r-formview":
             self.fill_form()
 
@@ -1198,6 +1202,21 @@ class ResultPane(TabPane):
                 self.app.notify(f"Saved {len(rows)} rows to {Path(path).name}")
             self.app.finder("save", save, f"Save the result as {fmt.upper()}", f"{table}.{fmt}")
         self.app.push_screen(PickScreen(f"Export {len(rows)} row(s) as…", EXPORTS), picked)
+
+    @on(Button.Pressed, "#r-more")
+    def more_menu(self) -> None:
+        items = [("value", "🔍 Open the selected value   V"), ("inserts", "⧉ Copy all rows as INSERT statements")]
+        if self.edit:
+            items.insert(0, ("edit", "✎ Edit the selected cell   Enter"))
+
+        def picked(k) -> None:
+            if k == "value":
+                self.open_value()
+            elif k == "inserts":
+                self.as_inserts()
+            elif k == "edit":
+                self.edit_cell()
+        self.app.push_screen(PickScreen("Result", items), picked)
 
     @on(Button.Pressed, "#r-inserts")
     def as_inserts(self) -> None:

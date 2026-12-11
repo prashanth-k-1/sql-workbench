@@ -1,4 +1,4 @@
-"""Small saved settings for SQL Practice (theme, panels, last session, practice progress…).
+"""Small saved settings for sql (theme, panels, last session, practice progress…).
 
 Stored in ~/.config/sql-practice/prefs.json. Every read falls back to a default, so a missing or broken
 file never stops the app."""

@@ -1,4 +1,4 @@
-"""Editor helpers for SQL Practice: statement splitting, autocomplete, result grids,
+"""Editor helpers for sql: statement splitting, autocomplete, result grids,
 SQL formatting and the query history / snippets store."""
 
 from __future__ import annotations
@@ -637,7 +637,8 @@ class PickScreen(ModalScreen[str | None]):
 
     def __init__(self, title: str, items: list[tuple[str, str]]) -> None:
         super().__init__()
-        self.t, self.items = title, items
+        from paths import keys
+        self.t, self.items = keys(title), [(k, keys(v)) for k, v in items]
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog wide"):

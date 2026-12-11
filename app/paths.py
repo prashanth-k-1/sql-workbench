@@ -24,3 +24,45 @@ def tool(name: str) -> str:
         if (d / name).exists():
             return str(d / name)
     return name
+
+
+# ---------------- shortcut labels ----------------
+# Inside SQL.app (sql's own Mac window) the ⌘ keys are wired to the same commands as the ⌥ keys,
+# so every label shows the ⌘ version there. In Terminal / Ghostty / iTerm the ⌥ labels stay.
+IN_SQL_APP = os.environ.get("TERM_PROGRAM") == "SQLApp"
+_MAC = {"⇧⌥R": "⌘⇧R", "⌥F": "⌘⌥F", "⌥H": "⌘Y", "Ctrl+P": "⌘⇧P", "^P": "⌘⇧P"}
+
+
+def keys(text):
+    """'Run all ⌥R' → 'Run all ⌘R' inside SQL.app; unchanged anywhere else. Works on str or rich Text."""
+    if not IN_SQL_APP or text is None:
+        return text
+    import re
+    pat = re.compile(r"⇧⌥R|Ctrl\+P|\^P|⌥(?:↵|↑|↓|\]|\[|[RSONWGEFHPDKJTLQ])|Option\+([RS])")
+
+    def sub(m):
+        s = m.group(0)
+        if m.group(1):
+            return "⌘" + m.group(1)
+        return _MAC.get(s) or "⌘" + s[1:]
+    if isinstance(text, str):
+        return pat.sub(sub, text)
+    try:                                   # rich Text: rewrite each span-free piece in place
+        from rich.text import Text
+        if isinstance(text, Text):
+            out = text.copy()
+            for m in reversed(list(pat.finditer(out.plain))):
+                new = sub(m)
+                out = out[:m.start()] + Text(new, style=_style_at(text, m.start())) + out[m.end():]
+            return out
+    except Exception:
+        pass
+    return text
+
+
+def _style_at(text, offset):
+    style = text.style
+    for span in text.spans:
+        if span.start <= offset < span.end:
+            style = span.style
+    return style

@@ -1,4 +1,4 @@
-"""SQL Practice: a two-pane terminal SQL editor.
+"""sql: a two-pane terminal SQL editor.
 
 Left: files and folders (.sql only). Right: editor on top, output below.
 Start it with the `sql` command:
@@ -23,6 +23,7 @@ import connections as cx  # noqa: E402
 import db as dbx  # noqa: E402
 from conn_ui import ConnectionsScreen  # noqa: E402
 import design  # noqa: E402
+from paths import IN_SQL_APP, keys  # noqa: E402
 design.navy_code_theme()
 import editor_tools as et
 import engines  # noqa: E402
@@ -301,7 +302,7 @@ class DbScreen(ModalScreen[str | None]):
 # ---------------- main app ----------------
 
 class SqlPractice(App):
-    TITLE = "SQL Practice"
+    TITLE = "sql"
     CSS = """
     Screen { layout: vertical; }
     #topbar { height: 1; background: $primary; color: $text; padding: 0 1; }
@@ -534,7 +535,7 @@ class SqlPractice(App):
                     with TabPane("✎ Editor", id="editor-tab"):
                         yield Static(Text.assemble(
                             ("No file open\n", "bold"),
-                            ("← Pick a .sql file on the left, or press ⌥N (Option+N) to create one.", design.MUTED)),
+                            (keys("← Pick a .sql file on the left, or press ⌥N to create one."), design.MUTED)),
                             id="nofile")
                         yield Tabs(id="filetabs")
                         yield Static(id="filebar")
@@ -600,7 +601,7 @@ class SqlPractice(App):
                 yield Button(f"{icon} {label}", id=f"f-{action}", compact=True, tooltip=f"{label}  ({key})")
             yield Static("", classes="spring")
             yield Button("⌨ Keys", id="f-keys", compact=True, tooltip="Every keyboard shortcut")
-            yield Button("⎋ Quit ⌥Q", id="f-quit_app", compact=True, tooltip="Quit  (⌥Q)")
+            yield Button(keys("⎋ Quit ⌥Q"), id="f-quit_app", compact=True, tooltip=keys("Quit  (⌥Q)"))
 
     @on(Button.Pressed, "#b-newfile")
     def new_file_pressed(self) -> None:
@@ -652,7 +653,7 @@ class SqlPractice(App):
         for bid, labels in self.EDBAR.items():
             try:
                 btn = self.query_one(f"#{bid}", Button)
-                btn.label = labels[min(level, 3)]
+                btn.label = keys(labels[min(level, 3)])
                 if bid in ("b-commit", "b-rollback"):
                     continue
                 btn.display = (bid not in self.EDBAR_HIDDEN
@@ -686,7 +687,7 @@ class SqlPractice(App):
         w = event.size.width
         for icon, label, action, _key in self.FOOT:
             b = self.query_one(f"#f-{action}", Button)
-            b.label = f"{icon} {label} {_key}" if w >= 190 else (f"{icon} {label}" if w >= 135 else icon)
+            b.label = keys(f"{icon} {label} {_key}") if w >= 190 else (f"{icon} {label}" if w >= 135 else icon)
         # editor toolbar: measured once the new layout is in place
         self.call_after_refresh(self.fit_edbar)
         try:
@@ -773,6 +774,9 @@ class SqlPractice(App):
 
     def on_screen_resume(self) -> None:
         self.call_after_refresh(self.sync_term_cursor)
+
+    def notify(self, message, *args, **kw):
+        return super().notify(keys(message), *args, **kw)
 
     def sync_tab_strips(self) -> None:
         """A row of tabs with a single tab in it is just noise: show the Editor / Output tab rows
@@ -877,7 +881,7 @@ class SqlPractice(App):
             self.query_one("#filebar", Static).update("[dim]No file open[/dim]")
 
     def template(self, path: Path) -> str:
-        return f"-- {path.stem}\n-- Type your SQL here. Option+R to run, Option+S to save.\n\n"
+        return keys(f"-- {path.stem}\n-- Type your SQL here. Option+R to run, Option+S to save.\n\n")
 
     # ----- files -----
     def save_current(self) -> None:
@@ -1690,7 +1694,7 @@ class SqlPractice(App):
                                 except Exception:
                                     hints = []
                                 for i, h in enumerate(hints):
-                                    msgs.append(Text(("💡 " if i == 0 else "   ") + h, style=design.YELLOW))
+                                    msgs.append(Text(("💡 " if i == 0 else "   ") + keys(h), style=design.YELLOW))
                     elif e.args and e.args[0] == 1317:
                         msgs.append(Text("■ Stopped by you (query interrupted)", style="bold red"))
                     else:
@@ -1703,7 +1707,7 @@ class SqlPractice(App):
                             except Exception:
                                 hints = []
                             for i, h in enumerate(hints):
-                                msgs.append(Text(("💡 " if i == 0 else "   ") + h, style=design.YELLOW))
+                                msgs.append(Text(("💡 " if i == 0 else "   ") + keys(h), style=design.YELLOW))
                     et.add_history(dbx.ACTIVE["name"], self.db, stmt, False, ms, None)
                     if not c.open:
                         self.sess = None
