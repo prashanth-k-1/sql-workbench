@@ -68,7 +68,7 @@ def load() -> dict:
     if STORE.exists():
         try:
             data = json.loads(STORE.read_text())
-            if data.get("profiles"):
+            if isinstance(data.get("profiles"), list):   # an empty list is allowed: every connection deleted
                 for p in data["profiles"]:  # fill fields added later
                     base = default_profile()
                     base["mgmt"].update(p.get("mgmt") or {})

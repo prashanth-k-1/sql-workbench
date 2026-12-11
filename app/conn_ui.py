@@ -42,6 +42,10 @@ class ConnectionsScreen(ModalScreen[dict | None]):
     def __init__(self, active_id: str) -> None:
         super().__init__()
         self.data = cx.load()
+        if not self.data["profiles"]:          # everything was deleted: start with a fresh form
+            p = cx.new_profile("Local MySQL (this Mac)")
+            self.data["profiles"].append(p)
+            self.data["default"] = p["id"]
         self.cur_id = active_id if cx.find(self.data, active_id) else self.data["default"]
         self.typed_pw: dict[str, str] = {}   # passwords typed but not stored
         self.filling = False
@@ -371,12 +375,15 @@ class ConnectionsScreen(ModalScreen[dict | None]):
 
     @on(Button.Pressed, "#c-del")
     def delete_profile(self) -> None:
-        if len(self.data["profiles"]) == 1:
-            self.query_one("#c-result", Static).update(Text("Keep at least one connection.", style="yellow"))
-            return
         p = self.prof
         cx.clear_password(p["id"])
         self.data["profiles"].remove(p)
+        if not self.data["profiles"]:
+            self.data["default"] = ""
+            cx.save(self.data)
+            self.app.notify("Every connection is deleted. Add one with ＋ on Home (⌥G).")
+            self.dismiss(None)
+            return
         if self.data["default"] == p["id"]:
             self.data["default"] = self.data["profiles"][0]["id"]
         self.cur_id = self.data["profiles"][0]["id"]

@@ -2692,7 +2692,8 @@ def start_watchdog(app: "SqlPractice") -> None:
 
 def main(argv: list[str]) -> None:
     data = cx.load()
-    profile = cx.find(data, data["default"]) or data["profiles"][0]
+    none_saved = not data["profiles"]
+    profile = (cx.find(data, data["default"]) or data["profiles"][0]) if data["profiles"] else cx.default_profile()
     dbx.use(profile)
     root, db, start = HOME_SQL, profile.get("schema") or "", None
     auto = None
@@ -2710,7 +2711,7 @@ def main(argv: list[str]) -> None:
         else:
             db = a
     root.mkdir(parents=True, exist_ok=True)
-    app = SqlPractice(root, db, start, show_home=not argv or bool(auto))
+    app = SqlPractice(root, db, start, show_home=not argv or bool(auto) or none_saved)
     app.auto_connect = auto
     start_watchdog(app)
     try:

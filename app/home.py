@@ -391,9 +391,6 @@ class HomeScreen(Screen[dict | None]):
         t = self.focused_tile
         if not t:
             return
-        if len(self.data["profiles"]) == 1:
-            self.status("Keep at least one connection.", YELLOW)
-            return
         p = t.profile
 
         async def go(yes) -> None:
@@ -402,10 +399,13 @@ class HomeScreen(Screen[dict | None]):
             cx.clear_password(p["id"])
             self.data["profiles"] = [x for x in self.data["profiles"] if x["id"] != p["id"]]
             if self.data["default"] == p["id"]:
-                self.data["default"] = self.data["profiles"][0]["id"]
+                self.data["default"] = self.data["profiles"][0]["id"] if self.data["profiles"] else ""
             cx.save(self.data)
             await self.fill()
-            self.status(f"Deleted {p['name']}. Its databases are untouched.", MUTED)
+            if self.data["profiles"]:
+                self.status(f"Deleted {p['name']}. Its databases are untouched.", MUTED)
+            else:
+                self.status("No connections left. Click ＋ to add one.", YELLOW)
         self.app.push_screen(ConfirmScreen(f"Delete the connection “{p['name']}”?",
                                            "Only the saved connection goes (and its Keychain password). "
                                            "The server and its data are not touched.",
