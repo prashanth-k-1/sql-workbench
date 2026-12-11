@@ -70,7 +70,7 @@ final class SQLTerminal: LocalProcessTerminalView {
     }
 
     func setup() {
-        if fontSize == 0 { fontSize = 13 } else { applyFont() }
+        if fontSize == 0 { fontSize = 15 } else { applyFont() }
         nativeBackgroundColor = rgb(background)
         nativeForegroundColor = rgb(0xE6E6E6)
         caretColor = rgb(0xF0A04B)
@@ -196,7 +196,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
     @objc func zoomIn() { front.map { $0.term.fontSize += 1 } }
     @objc func zoomOut() { front.map { $0.term.fontSize -= 1 } }
-    @objc func zoomReset() { front.map { $0.term.fontSize = 13 } }
+    @objc func zoomReset() { front.map { $0.term.fontSize = 15 } }
     @objc func newWindow() { controllers.append(Controller(args: [])) }
     @objc func copyText() {
         // a mouse selection in the window (⌥-drag) copies as is; otherwise sql copies its own selection

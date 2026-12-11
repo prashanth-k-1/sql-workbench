@@ -191,6 +191,10 @@ Underline > .underline--bar {{ background: {LINE}; color: {ORANGE}; }}
 #filetabs Underline > .underline--bar {{ color: {YELLOW}; }}
 
 #side-title {{ color: {MUTED}; padding: 0 1; height: 2; content-align: left middle; }}
+#side-head {{ height: 4; padding: 1 1 0 1; }}
+#side-head #b-newfile {{ width: 1fr; height: 3; color: {GREEN}; background: {NAVY_RAISED};
+    border-top: tall #343846; border-bottom: tall #101115; text-style: bold; }}
+#side-head #b-newfile:hover {{ background: #303441; }}
 DirectoryTree, DbTree, Tree {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 DirectoryTree > .directory-tree--folder {{ color: {ORANGE}; text-style: bold; }}
 DirectoryTree > .directory-tree--file {{ color: {TEXT}; }}
@@ -205,11 +209,11 @@ Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 50%; }}
 #filebar {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; color: {MUTED}; }}
 #editor {{ background: {NAVY_PANEL}; }}
 
-#edbar {{ height: 3; background: {NAVY_PANEL}; border-top: solid {LINE}; padding: 1 1 0 1; }}
-#edbar Button {{ height: 1; width: auto; min-width: 4; margin: 0 1 0 0; padding: 0 1; background: transparent;
-                 border: none; color: {TEXT}; text-style: bold; }}
+#edbar {{ height: 5; background: {NAVY_PANEL}; border-top: solid {LINE}; padding: 1 1 0 1; }}
+#edbar Button {{ height: 3; width: auto; min-width: 4; margin: 0 1 0 0; padding: 0 2; background: {NAVY_RAISED};
+                 border-top: tall #343846; border-bottom: tall #101115; color: {TEXT}; text-style: bold; }}
 #edbar Button:hover {{ background: {NAVY_RAISED}; }}
-#edbar #b-run {{ background: {ORANGE}; color: {ON_ACCENT}; }}
+#edbar #b-run {{ background: {ORANGE}; color: {ON_ACCENT}; border-top: tall #FFA448; border-bottom: tall #B5651A; }}
 #edbar #b-run:hover {{ background: #FFA448; }}
 #edbar #b-stop {{ background: #3A2226; color: {RED}; }}
 #edbar #b-stop:disabled {{ background: #251D20; color: #7A4A4E; text-opacity: 100%; }}
@@ -223,9 +227,9 @@ Tree > .tree--highlight-line {{ background: {NAVY_RAISED} 50%; }}
 RichLog {{ background: {NAVY_PANEL}; color: {TEXT}; }}
 
 /* ---------- bottom bar ---------- */
-#footbar {{ height: 3; background: {NAVY_BG}; border-top: solid {LINE}; padding: 1 1 0 1; }}
-#footbar Button {{ height: 1; width: auto; min-width: 4; padding: 0 1; margin: 0 1 0 0; background: transparent;
-                   border: none; color: {TEXT}; text-style: none; }}
+#footbar {{ height: 5; background: {NAVY_BG}; border-top: solid {LINE}; padding: 1 1 0 1; }}
+#footbar Button {{ height: 3; width: auto; min-width: 4; padding: 0 2; margin: 0 1 0 0; background: {NAVY_RAISED};
+                   border-top: tall #343846; border-bottom: tall #101115; color: {TEXT}; text-style: none; }}
 #footbar Button:hover {{ color: {ORANGE}; background: {NAVY_RAISED}; }}
 #footbar Button {{ color: {MUTED}; }}
 #footbar #f-quit_app:hover {{ color: {RED}; }}
@@ -393,3 +397,4 @@ Tooltip {{ background: #2E323D; color: {TEXT}; border: round {LINE}; }}
 #sc-prompt {{ width: 4; color: {ORANGE}; text-style: bold; padding-left: 1; }}
 #sc-in {{ height: 1; border: none; width: 1fr; background: #121317; }}
 """
+

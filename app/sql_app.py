@@ -523,7 +523,9 @@ class SqlPractice(App):
         with Horizontal(id="main"):
             with TabbedContent(id="sidebar"):
                 with TabPane("📁 Files", id="files-tab"):
-                    yield Static("Click a file to open it", id="side-title")
+                    with Horizontal(id="side-head"):
+                        yield Button("＋ New file", id="b-newfile", compact=True,
+                                     tooltip="A new .sql file for another query (same database)  ⌥N")
                     yield SqlTree(self.root, id="tree")
                 with TabPane("⛁ Database", id="db-tab"):
                     yield DbTree(id="dbtree")
@@ -599,6 +601,10 @@ class SqlPractice(App):
             yield Static("", classes="spring")
             yield Button("⌨ Keys", id="f-keys", compact=True, tooltip="Every keyboard shortcut")
             yield Button("⎋ Quit ⌥Q", id="f-quit_app", compact=True, tooltip="Quit  (⌥Q)")
+
+    @on(Button.Pressed, "#b-newfile")
+    def new_file_pressed(self) -> None:
+        self.action_new()
 
     @on(Button.Pressed, "#footbar Button")
     async def foot_pressed(self, event: Button.Pressed) -> None:
