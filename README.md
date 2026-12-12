@@ -2,8 +2,8 @@
 
 [![checks](https://github.com/prashanth-k-1/sql-workbench/actions/workflows/checks.yml/badge.svg)](https://github.com/prashanth-k-1/sql-workbench/actions/workflows/checks.yml)
 
-A full MySQL Workbench–style tool that runs in the terminal on macOS and Linux, built for learning and for
-daily work: a SQL course from zero, interview practice and a tutor that explains instead of answering.
+A full MySQL Workbench–style tool that runs in the terminal on macOS and Linux: write and run SQL, browse
+and edit data, chart results, explain and speed up queries, and manage the server.
 It also works with PostgreSQL, SQLite and SQL Server.
 
 ![sql: writing a query, running it, charting the result and explaining it](docs/demo.gif)
@@ -41,7 +41,7 @@ The installer also builds **SQL.app**, sql's own window. Open it from Launchpad 
 
 - the hand pointer over buttons, an I-beam over text
 - normal Mac shortcuts: ⌘S save, ⌘R run all, ⌘↵ run statement, ⌘A select all, ⌘C/⌘V/⌘X, ⌘Z undo,
-  ⌘F find, ⌘P practice, ⌘D database, ⌘K connections, ⌘⇧P command palette, ⌘/ keyboard shortcuts
+  ⌘F find, ⌘D database, ⌘K connections, ⌘⇧P command palette, ⌘/ keyboard shortcuts
 - ⌘+ / ⌘− / ⌘0 to make the text bigger or smaller
 - full-screen, a remembered window size, and the menu bar listing every command
 
@@ -54,27 +54,13 @@ The installer also builds **SQL.app**, sql's own window. Open it from Launchpad 
 - 📈 **Charts**: any result with numbers becomes a bar or line chart, right in the window
 - Snippets: type `sel`, `ins`, `upd`, `join`, `grp`… and press Tab
 
-**Learning**
-- 📚 **A SQL course from zero** (⌥P): 13 short lessons, from your first SELECT through WHERE, sorting,
-  totals, GROUP BY, joins and sub-queries to indexes. Each lesson has exercises that check themselves
-- ⏱ **Interview practice**: 15 classic interview questions (second-highest salary, duplicates, employees
-  earning more than their manager, running totals, top-N per group…) at easy, medium and hard levels,
-  against a timer, with your best times
-- 📊 **Progress page** with a daily streak, and the lessons and questions you've done
-- 💬 **AI tutor** (⌥I): ask “why is this wrong?” and it explains the problem and your next step in words.
-  It never writes the query for you, even if you ask. It uses Google Gemini's free tier with your own
-  key (made at [aistudio.google.com/apikey](https://aistudio.google.com/apikey), stored in your Keychain)
+**Understanding queries and errors**
 - 🧭 **What does this query do?** (⇧⌥E): any statement explained step by step in plain English, in the
   order the database really runs it
-- 💡 **Error coach**: every error gets a plain-English explanation and a next step (never the answer)
-- Hints are words only and the expected answer is never shown. Everything works on MySQL, or on a
-  built-in SQLite lab with no server at all
+- 💡 **Plain-English errors**: every error gets a short explanation of what went wrong and where to look
 - F1 context help for the keyword under the cursor
 
-| | |
-|---|---|
-| ![A lesson](docs/lesson.png) | ![An exercise checked](docs/course.png) |
-| ![Interview practice with a timer](docs/interview.png) | ![What does this query do?](docs/explain.png) |
+![What does this query do?](docs/explain.png)
 
 **Speed**
 - ◇ Visual EXPLAIN with a one-line verdict (“full scan of orders — an index on order_date would help”)
@@ -117,8 +103,6 @@ full list.
 | ⌥E / ⌥F | explain / format |
 | ⌥N / ⌥S / ⌥W | new file / save / close tab |
 | ⌥D / ⌥K | pick database / connections |
-| ⌥P, F2 | course & interview practice, check answer |
-| ⌥I | AI tutor |
 | ⇧⌥E | what does this query do? |
 | Ctrl+A / Ctrl+X | select all / cut line |
 | Ctrl+P | command palette |
@@ -127,8 +111,8 @@ full list.
 
 - The app: `~/.local/share/sql-workbench`
 - Your SQL files: `~/sql`
-- Your data (connections, history, settings, progress, snapshots): `~/.config/sql-practice`
-  (set `SQL_PRACTICE_HOME` to move it). Passwords and the tutor's key are kept in the Keychain
+- Your data (connections, history, settings, snapshots): `~/.config/sql-practice`
+  (set `SQL_PRACTICE_HOME` to move it). Passwords are kept in the Keychain
   (macOS) or the system keyring (Linux), never in files.
 
 ## Requirements

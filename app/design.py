@@ -351,29 +351,12 @@ Tooltip {{ background: {NAVY_RAISED}; color: {TEXT}; border: round #3A4150; padd
 #help-title {{ width: 1fr; color: {ORANGE}; }}
 #help-head Button {{ width: 3; min-width: 3; height: 1; background: transparent; color: {MUTED}; }}
 #help-scroll {{ height: 1fr; padding: 0 1; }}
-#practice {{ width: 54; border-left: solid {LINE}; background: {NAVY_PANEL}; padding-left: 1; }}
 #tl-bar {{ height: 1; }}
 #tl-title {{ width: 1fr; }}
 #tl-bar Button {{ margin-left: 1; }}
 #tl-main {{ height: 1fr; }}
 #tl-grid {{ width: 3fr; }}
 #tl-detail {{ width: 2fr; border-left: solid {LINE}; padding: 0 1; }}
-#pr-head {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
-#pr-title {{ width: 1fr; color: {ORANGE}; }}
-#pr-score {{ width: auto; margin-right: 1; }}
-#pr-head Button {{ width: 3; min-width: 3; height: 1; background: transparent; color: {MUTED}; }}
-#pr-list {{ height: 1fr; max-height: 35%; border: none; background: {NAVY_PANEL}; padding: 0; }}
-#pr-body {{ height: 1fr; padding: 0 1; border-top: solid {LINE}; }}
-#pr-feedback {{ margin-top: 1; }}
-#pr-bar {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
-#pr-bar Button {{ margin-right: 1; min-width: 6; background: {NAVY_RAISED}; color: {TEXT}; }}
-#pr-bar Button.primary {{ background: {ORANGE}; color: {ON_ACCENT}; text-style: bold; }}
-#pr-bar2, #pr-modes {{ height: 1; padding: 0 1; background: {NAVY_PANEL}; }}
-#pr-bar2 Button, #pr-modes Button {{ margin-right: 2; min-width: 4; background: transparent; color: {MUTED}; }}
-#pr-bar2 Button:hover, #pr-modes Button:hover {{ color: {TEXT}; background: transparent; }}
-#pr-modes Button.on {{ color: {ORANGE}; text-style: bold underline; }}
-#pr-modes .spring {{ width: 1fr; }}
-#pr-timer {{ height: auto; }}
 #explain-pane VerticalScroll {{ overflow-x: auto; }}
 .vexplain {{ width: auto; }}
 
@@ -405,15 +388,8 @@ Tooltip {{ background: {NAVY_RAISED}; color: {TEXT}; border: round #3A4150; padd
 #mt-cols {{ height: 16; }}
 #mt-name {{ width: 40; }}
 #ms-dialog {{ width: 120; max-height: 95%; }}
-#ls-dialog {{ width: 96; max-width: 95%; height: 85%; max-height: 90%; }}
-#ls-scroll {{ height: 1fr; }}
-#pg-dialog {{ width: 100; max-width: 95%; height: 85%; max-height: 90%; }}
-#pg-scroll {{ height: 1fr; }}
 #xq-dialog {{ width: 104; max-width: 95%; }}
 #xq-scroll {{ height: auto; max-height: 30; }}
-#tu-dialog {{ width: 100; max-width: 95%; height: 80%; max-height: 90%; }}
-#tu-log {{ height: 1fr; border: round {LINE}; padding: 0 1; }}
-#tk-dialog {{ width: 88; max-width: 95%; }}
 #ms-sql {{ height: 22; }}
 
 /* ---------- scripting shell ---------- */

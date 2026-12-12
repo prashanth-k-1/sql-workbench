@@ -265,11 +265,6 @@ final class App: NSObject, NSApplicationDelegate {
             .separator(),
             item("What Does This Query Do?", "e", [.command, .shift], send: esc + "E"),
         ])
-        sub("Learn", [
-            item("Course & Interview Practice", "p", send: esc + "p"),
-            item("Check Practice Answer", "2", send: "\u{1b}OQ"),       // F2
-            item("AI Tutor", "i", send: esc + "i"),
-        ])
         sub("Database", [
             item("Choose Database…", "d", send: esc + "d"),
             item("Connections…", "k", send: esc + "k"),

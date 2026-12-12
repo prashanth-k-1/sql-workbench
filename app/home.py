@@ -207,8 +207,8 @@ class HomeScreen(Screen[dict | None]):
                               "open on that server.", style=MUTED))
             if first:
                 from paths import keys
-                yield Static(keys(Text("New here? Press Enter to connect, open welcome.sql on the left, and press ⌥P any time "
-                                  "for practice exercises. ⌨ Keys at the bottom lists every shortcut.", style=MUTED)))
+                yield Static(keys(Text("New here? Press Enter to connect and open welcome.sql on the left. "
+                                  "Keys at the bottom lists every shortcut.", style=MUTED)))
         with Vertical(id="home-body"):
             with Horizontal(id="home-head"):
                 yield Static(Text.assemble(("Connections", f"bold {TXT}")), id="home-title")

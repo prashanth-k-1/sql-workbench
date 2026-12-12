@@ -38,7 +38,6 @@ GROUPS = [
                   ("F6", "Search all objects"), ("⌥T", "Sidebar: Files ⇄ Database"),
                   ("⌥L", "Move between sidebar and editor"),
                   ("M  /  right-click", "Menu for the database, table or cell")]),
-    ("Learn", [("⌥P", "Practice exercises"), ("F2", "Check my practice answer")]),
     ("Result grid", [("double-click", "Edit a cell, then ✓ Apply"), ("M", "Cell menu"), ("V", "Open the full value"),
                      ("A  /  Del", "Add / delete a row (table data view)")]),
     ("App", [("Ctrl+P", "Command palette — search every command"), ("⌥Q", "Quit")]),

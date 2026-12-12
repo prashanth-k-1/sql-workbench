@@ -220,7 +220,7 @@ mkdir -p "$HOME/sql"
 if [ ! -f "$HOME/sql/welcome.sql" ]; then
   cat > "$HOME/sql/welcome.sql" <<'SQL'
 -- 👋 Welcome to sql!
--- ⌥↵ runs the statement under the cursor · ⌥R runs the whole file · ⌥P opens practice exercises
+-- ⌥↵ runs the statement under the cursor · ⌥R runs the whole file
 -- Type sel and press Tab for a SELECT template. ⌨ Keys (bottom bar) lists every shortcut.
 
 CREATE DATABASE IF NOT EXISTS playground;

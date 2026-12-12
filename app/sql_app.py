@@ -31,7 +31,6 @@ import coach  # noqa: E402
 import prefs  # noqa: E402
 import snapshot  # noqa: E402
 from editor_tools import Completer, ResultPane, Schema  # noqa: E402
-from practice import PracticePanel  # noqa: E402
 from workbench import (ConfirmScreen, DbTree, ERPane, FormScreen, ImportScreen,  # noqa: E402
                        NewTableScreen, ObjectPane, ServerPane, TablePane, err_text, pane_id)
 
@@ -267,7 +266,7 @@ class NameScreen(ModalScreen[str | None]):
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
             yield Static(f"[b]New file or folder[/b] in [cyan]{short(self.where)}[/cyan]")
-            yield Input(placeholder="lesson2    (end with / to make a folder, e.g. joins/)")
+            yield Input(placeholder="report2    (end with / to make a folder, e.g. joins/)")
             yield Static("[dim]Enter to create · Esc to cancel[/dim]")
 
     @on(Input.Submitted)
@@ -457,10 +456,7 @@ class SqlPractice(App):
         Binding("f5", "run", "Run", show=False, priority=True),
         Binding("f6,alt+j", "search_objects", "Search objects", key_display="F6", priority=True),
         Binding("f1", "toggle_help", "Context help", show=False, priority=True),
-        Binding("alt+p,pi", "practice", "Practice", key_display="⌥P", show=False, priority=True),
         Binding("f12", "show_keys", "Keys", show=False),
-        Binding("f2", "practice_check", "Check answer", show=False, priority=True),
-        Binding("alt+i", "tutor", "AI tutor", key_display="⌥I", show=False, priority=True),
         Binding("alt+shift+e", "explain_query", "What does this query do?", key_display="⇧⌥E", show=False,
                 priority=True),
         Binding("alt+shift+r", "run_new", "Run new statements", show=False, priority=True),
@@ -563,7 +559,6 @@ class SqlPractice(App):
                                     yield Button("✕", id="help-close", compact=True, tooltip="Hide (F1)")
                                 with VerticalScroll(id="help-scroll"):
                                     yield Static(id="help-body")
-                            yield PracticePanel(id="practice")
                         yield Completer(id="completer")
                         with Horizontal(id="edbar"):
                             yield Button("▶ Run all  ⌥R", id="b-run", compact=True,
@@ -587,8 +582,6 @@ class SqlPractice(App):
                             yield Button("↶ Rollback", id="b-rollback", compact=True, disabled=True,
                                          tooltip="Undo every change since the transaction started")
                             yield Static("│", classes="vsep")
-                            yield Button("🎓 Practice  ⌥P", id="b-practice", compact=True,
-                                         tooltip="Exercises with automatic checking")
                             yield Button("☰ More", id="b-more", compact=True,
                                          tooltip="Every tool and setting, grouped")
                             yield Static("", id="outbar")
@@ -642,7 +635,6 @@ class SqlPractice(App):
              "b-explain": ("◇ Explain  ⌥E", "◇ Explain", "◇ Explain", "◇"),
              "b-stop": ("■ Stop", "■ Stop", "■", "■"),
              "b-format": ("≡ Format  ⌥F", "≡ Format", "≡", "≡"),
-             "b-practice": ("✦ Practice  ⌥P", "✦ Practice", "✦ Practice", "✦"),
              "b-commit": ("✓ Commit", "✓ Commit", "✓ Commit", "✓"),
              "b-rollback": ("↶ Rollback", "↶ Rollback", "↶ Rollback", "↶"),
              "b-more": ("☰ More", "☰ More", "☰ More", "☰")}
@@ -707,7 +699,6 @@ class SqlPractice(App):
         self.query_one("#filetabs").display = on
         if not on:
             self.query_one("#findbar").display = False
-        self.query_one("#practice").display = False
         self.query_one("#nofile").display = not on
         self.query_one("#filebar").display = False
         self.editor.display = on
@@ -1233,7 +1224,7 @@ class SqlPractice(App):
     def finder_pick(self, kind: str) -> None:
         loc = f"default location (POSIX file {as_str(str(self.root))})"
         if kind == "folder":
-            pick = f'choose folder with prompt "Choose a folder for SQL practice" {loc}'
+            pick = f'choose folder with prompt "Choose a folder for your SQL files" {loc}'
         else:
             pick = f'choose file with prompt "Choose a .sql file" {loc}'
         # Ask the app that owns this terminal (Terminal, iTerm, JDK…) to show the
@@ -1386,77 +1377,9 @@ class SqlPractice(App):
                 go(None)
         self.push_screen(PickScreen(f"This will change a lot at once:\n{lines}\n\nWhat now?", opts), picked)
 
-    def action_practice(self) -> None:
-        """Open/close practice mode: exercises on the lab database, checked automatically."""
-        import practice
-        panel = self.query_one("#practice", PracticePanel)
-        if panel.display:
-            panel.display = False
-            return
-        self.notify("🎓 Opening practice…", timeout=2)
-
-        def ready() -> None:
-            if practice.on_sqlite():
-                if dbx.ACTIVE.get("id") != practice.LAB_ID:
-                    self.switch_connection(practice.lab_profile(), "")
-                    self.notify("Practice uses the built-in SQLite lab (no server needed). ⌥K switches back.",
-                                timeout=8)
-            else:
-                self.set_db(practice.LAB)
-            f = self.root / "practice.sql"
-            if not f.exists():
-                f.write_text("-- 🎓 Practice: write each answer here, put the cursor in it, press F2 to check.\n"
-                             "-- ⌥↵ runs just the statement at the cursor so you can look at the result first.\n\n")
-                self.query_one("#tree").reload()
-            self.open_file(f)
-            self.help_on = False
-            self.query_one("#helppanel").display = False
-            panel.display = True
-            self.editor.focus()
-
-        def prepare() -> None:
-            try:
-                if not practice.lab_exists():
-                    practice.reset_lab()
-            except Exception as e:
-                if practice.on_sqlite():
-                    self.call_from_thread(self.notify, f"Can't make the practice database: {err_text(e)}",
-                                          severity="error", timeout=12)
-                    return
-                dbx.use(practice.lab_profile())      # MySQL unreachable: fall back to the SQLite lab
-                try:
-                    practice.reset_lab()
-                except Exception as e2:
-                    self.call_from_thread(self.notify, f"Can't make the practice database: {err_text(e2)}",
-                                          severity="error", timeout=12)
-                    return
-            self.call_from_thread(ready)
-        self.run_worker(prepare, thread=True, group="practice-open")
-
     def action_show_keys(self) -> None:
         import shortcuts
         self.push_screen(shortcuts.KeysScreen())
-
-    def action_lessons(self) -> None:
-        """Open practice in course mode and show the lesson of the current exercise."""
-        import course
-        panel = self.query_one("#practice", PracticePanel)
-        if panel.display:
-            if panel.mode != "course":
-                panel.mode = "course"
-                prefs.set("practice_mode", "course")
-                panel.show_mode()
-            panel.lesson()
-            return
-        prefs.set("practice_mode", "course")
-        self.action_practice()
-        self.push_screen(course.LessonScreen(course.LESSONS[0][0] if not any(
-            course.is_done(e) for e in course.COURSE_IDS) else course.LESSON_OF.get(
-            next((e for e in course.COURSE_IDS if not course.is_done(e)), "b0"), "l1")))
-
-    def action_tutor(self) -> None:
-        import ai_tutor
-        self.push_screen(ai_tutor.TutorScreen(ai_tutor.context_for(self)))
 
     def action_explain_query(self) -> None:
         import explain_query
@@ -1466,13 +1389,6 @@ class SqlPractice(App):
         sel = self.editor.selected_text
         sql = sel if sel.strip() else et.statement_at(self.editor.text, self.cursor_offset())
         self.push_screen(explain_query.ExplainQueryScreen(sql or "", engines.engine(dbx.ACTIVE)))
-
-    def action_practice_check(self) -> None:
-        panel = self.query_one("#practice", PracticePanel)
-        if panel.display:
-            panel.check_now()
-        else:
-            self.notify("F2 checks a practice answer — open practice with ⌥P first")
 
     def action_run_new(self) -> None:
         """Run the file, skipping statements that already ran OK (CREATE, INSERT… done before)."""
@@ -1506,10 +1422,6 @@ class SqlPractice(App):
     @on(Button.Pressed, "#b-new")
     def _b_new(self) -> None:
         self.action_run_new()
-
-    @on(Button.Pressed, "#b-practice")
-    def _b_practice(self) -> None:
-        self.action_practice()
 
     @on(Button.Pressed, "#b-stop")
     def action_stop_query(self) -> None:
@@ -1798,12 +1710,8 @@ class SqlPractice(App):
             ("visual", "◇ Visual Explain with verdict   ⌥E"),
             ("visual_an", "◇ Visual Explain Analyze (runs the SELECT, real numbers)"),
             ("timeline", "⏱ Timeline — compare runs of the same query (before / after an index)"),
-            ("§learn", "Learn"),
-            ("practice", "🎓 Course & interview practice, checked automatically   ⌥P"),
-            ("lessons", "📖 Lessons (SQL from zero)"),
-            ("progress", "📊 My progress and streak"),
+            ("§help", "Help"),
             ("explain_query", "🧭 What does this query do? (plain English)   ⇧⌥E"),
-            ("tutor", "💬 AI tutor — explains, never gives the answer   ⌥I"),
             ("coach", f"{on_(prefs.get('coach', True))} 💡 Explain errors in plain English"),
             ("help", f"{on_(self.help_on)} 📖 Context help panel   F1"),
             ("§safe", "Safety"),
@@ -1861,17 +1769,8 @@ class SqlPractice(App):
                     self.query_one("#work", TabbedContent).active = "timeline-pane"
                 else:
                     self.run_worker(self._open_pane(timeline.TimelinePane()))
-            elif k == "practice":
-                self.action_practice()
-            elif k == "lessons":
-                self.action_lessons()
-            elif k == "progress":
-                import course
-                self.push_screen(course.ProgressScreen())
             elif k == "explain_query":
                 self.action_explain_query()
-            elif k == "tutor":
-                self.action_tutor()
             elif k == "coach":
                 prefs.set("coach", not prefs.get("coach", True))
                 self.notify("Error explanations " + ("on" if prefs.get("coach") else "off"))
