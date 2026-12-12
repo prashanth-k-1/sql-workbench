@@ -388,6 +388,12 @@ Tooltip {{ background: {NAVY_RAISED}; color: {TEXT}; border: round #3A4150; padd
 #mt-cols {{ height: 16; }}
 #mt-name {{ width: 40; }}
 #ms-dialog {{ width: 120; max-height: 95%; }}
+#cmp-dialog {{ width: 95%; height: 85%; }}
+#cmp-sides {{ height: 1fr; margin-top: 1; }}
+.cmp-side {{ width: 1fr; margin-right: 1; }}
+.cmp-side DataTable {{ height: 1fr; }}
+#pm-dialog {{ width: 70; max-width: 95%; height: auto; }}
+#pm-dialog Input {{ margin-bottom: 1; }}
 #xq-dialog {{ width: 104; max-width: 95%; }}
 #xq-scroll {{ height: auto; max-height: 30; }}
 #ms-sql {{ height: 22; }}

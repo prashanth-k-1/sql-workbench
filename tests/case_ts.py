@@ -12,9 +12,9 @@ async def go(app, pilot):
     await pilot.press("enter"); await pilot.pause(1.0)
     print("active", app.query_one("#work").active)
     from workbench import pane_id
-    # the first hit is a customers table: zz_feat's, or the practice lab's when an earlier case built it
-    if app.query_one("#work").active not in (pane_id("t", "zz_feat", "customers"),
-                                             pane_id("t", "sql_practice_lab", "customers")): fails.append("open table")
+    # the first hit is a customers table, in whichever database sorts first on this server
+    if app.query_one("#work").active not in {pane_id("t", d, "customers") for d in dbx.databases()}:
+        fails.append("open table")
     from workbench import ServerPane
     await app._open_pane(ServerPane()); await pilot.pause(1.5)
     txt = app.query_one("#srv-info").render()

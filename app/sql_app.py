@@ -398,7 +398,7 @@ class SqlPractice(App):
     .dialog.wide { width: 84; }
     .dialog.designer { width: 110; height: 90%; }
     OpenScreen, NameScreen, DbScreen, ConfirmScreen, FormScreen, ColumnScreen, NewTableScreen, ImportScreen,
-    UserScreen, PasswordScreen, AccessScreen, ConnectionsScreen, FileScreen, HistoryScreen, IndexScreen, ForeignKeyScreen, VarScreen, PickScreen, MigrateScreen, LimitsScreen, RolesScreen, OptionScreen, ValueScreen, AskPasswordScreen, SearchScreen {
+    UserScreen, PasswordScreen, AccessScreen, ConnectionsScreen, FileScreen, HistoryScreen, IndexScreen, ForeignKeyScreen, VarScreen, PickScreen, MigrateScreen, LimitsScreen, RolesScreen, OptionScreen, ValueScreen, AskPasswordScreen, SearchScreen, ParamScreen, CompareScreen {
         align: center middle; }
     .dialog OptionList { height: auto; max-height: 14; margin: 1 0; }
     #search-box { width: 90; }
@@ -492,6 +492,7 @@ class SqlPractice(App):
         self.view_state: dict[Path, tuple] = {}      # file -> (cursor, scroll)
         self.tab_seq = 0
         self.switching = False
+        self._autosave = None
         self.sql_schema = Schema()
         self.run_conn_id: int | None = None
         # one session connection kept open between runs (like Workbench), so
@@ -1126,6 +1127,11 @@ class SqlPractice(App):
     @on(TextArea.Changed, "#editor")
     def edited(self) -> None:
         self.update_bars()
+        # Auto-save: write the file a moment after typing stops
+        if self.current and prefs.get("autosave", True) and not self.switching:
+            if self._autosave is not None:
+                self._autosave.stop()
+            self._autosave = self.set_timer(1.0, self.save_current)
 
     def target_dir(self) -> Path:
         node = self.files_tree.cursor_node
@@ -1335,10 +1341,24 @@ class SqlPractice(App):
         self.start_run(stmt, "statement at cursor", None)
 
     def start_run(self, sql: str, what: str, base_line: int | None, as_text: bool = False,
-                  run_new: bool = False, checked: bool = False, snap: str | None = None) -> None:
+                  run_new: bool = False, checked: bool = False, snap: str | None = None,
+                  params_done: bool = False) -> None:
         if self.run_conn_id is not None:
             self.notify("Still running — press ■ Stop first", severity="warning")
             return
+        if not params_done:
+            names = et.param_names(sql)
+            if names:
+                last = prefs.get("params", {}) or {}
+
+                def got(vals) -> None:
+                    if vals is None:
+                        return
+                    prefs.set("params", {**last, **vals})
+                    self.start_run(et.fill_params(sql, vals, engines.is_mysql(dbx.ACTIVE)), what, base_line,
+                                   as_text, run_new, checked, snap, params_done=True)
+                self.push_screen(et.ParamScreen(names, last), got)
+                return
         if not checked and prefs.get("safety", True):
             risky = []
             for _a, _b, stmt in et.split_sql(sql):
@@ -1717,6 +1737,7 @@ class SqlPractice(App):
             ("§safe", "Safety"),
             ("snapshots", "🛟 Snapshots — save a database, go back to it later"),
             ("safety", f"{on_(prefs.get('safety', True))} Ask before DELETE/UPDATE without WHERE, DROP, TRUNCATE"),
+            ("autosave", f"{on_(prefs.get('autosave', True))} Auto-save files as you type"),
             ("§tools", "Tools"),
             ("history", "🕘 Query history   ⌥H"),
             ("snippets", "✂ Snippets (type a name + Tab in the editor)"),
@@ -1778,6 +1799,9 @@ class SqlPractice(App):
                 self.action_toggle_help()
             elif k == "snapshots":
                 snapshot.open_menu(self)
+            elif k == "autosave":
+                prefs.set("autosave", not prefs.get("autosave", True))
+                self.notify("Auto-save " + ("on" if prefs.get("autosave") else "off — ⌥S saves"))
             elif k == "safety":
                 prefs.set("safety", not prefs.get("safety", True))
                 self.notify("Safety checks " + ("on" if prefs.get("safety") else "off"))
@@ -2025,7 +2049,8 @@ class SqlPractice(App):
         log.scroll_home(animate=False)
         res = self.query_one("#results", TabbedContent)
         for pane in list(res.query(ResultPane)):
-            await res.remove_pane(pane.id)
+            if not pane.pinned:          # 📌 pinned results stay
+                await res.remove_pane(pane.id)
         for i, (stmt, headers, rows, total, ms, edit, why, stats) in enumerate(sets[:20], 1):
             await res.add_pane(ResultPane(i, stmt, headers, rows, total, ms, edit, why, stats))
         res.active = "result-1" if sets and not errors else "out-tab"

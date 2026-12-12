@@ -712,8 +712,12 @@ class ResultPane(TabPane):
     from one table with its primary key, a cell menu (right-click or M) and exports."""
 
     def __init__(self, n: int, stmt: str, headers: list[str], rows: list[tuple], total: int, ms: float,
-                 edit: dict | None = None, why: str = "", stats: dict | None = None) -> None:
-        super().__init__(f"Result {n}", id=f"result-{n}")
+                 edit: dict | None = None, why: str = "", stats: dict | None = None,
+                 pane_id: str | None = None, title: str | None = None) -> None:
+        self.label_text = title or f"Result {n}"
+        super().__init__(self.label_text, id=pane_id or f"result-{n}")
+        self.n = n
+        self.pinned = bool(pane_id and pane_id.startswith("pin-"))
         self.stmt, self.headers, self.rows, self.total, self.ms = stmt, headers, [list(r) for r in rows], total, ms
         self.edit, self.why, self.stats = edit, why, stats
         self.changes: dict[tuple[int, int], object] = {}
@@ -741,10 +745,17 @@ class ResultPane(TabPane):
                 yield Button("↺ Discard", id="r-discard", compact=True, disabled=True)
             yield Static("", classes="rspring")
             info = Static(f"{self.total} row{'s' if self.total != 1 else ''}{more} · {self.ms:.0f} ms"
-                          + ("" if self.edit else " · read-only"), classes="pageinfo")
+                          + ("" if self.edit or self.pinned else " · read-only"), classes="pageinfo")
             info.tooltip = (None if self.edit else (self.why or "read-only") +
                             "\nRight-click a cell (or press M) for its menu; V opens a long value.")
             yield info
+            if self.pinned:
+                yield Button("⇄ Compare", id="r-compare", compact=True,
+                             tooltip="Which rows differ between this pinned result and another result")
+                yield Button("✕ Unpin", id="r-unpin", compact=True, tooltip="Close this pinned result")
+            else:
+                yield Button("📌 Pin", id="r-pin", compact=True,
+                             tooltip="Keep this result in its own tab: running again won't replace it")
             yield Button("⤓ Export…", id="r-export", compact=True, tooltip="CSV, TSV, JSON, XML, HTML, Markdown, SQL")
             yield Button("⋯", id="r-more", compact=True, tooltip="Open value (V) · Copy as INSERTs")
             yield Button("🔍 Value", id="r-value", compact=True, tooltip="Open the selected value (V): "
@@ -808,6 +819,49 @@ class ResultPane(TabPane):
             except Exception:
                 self._chart_cols = (None, [])
         return self._chart_cols
+
+    # ----- pin & compare -----
+    @on(Button.Pressed, "#r-pin")
+    async def _pin(self) -> None:
+        from textual.widgets import TabbedContent
+        res = self.app.query_one("#results", TabbedContent)
+        _PINS[0] += 1
+        k = _PINS[0]
+        copy = ResultPane(self.n, self.stmt, self.headers, [tuple(r) for r in self.rows], self.total, self.ms,
+                          None, "a pinned copy (read-only)", self.stats, pane_id=f"pin-{k}", title=f"📌 Pin {k}")
+        await res.add_pane(copy)
+        res.active = f"pin-{k}"
+        self.app.notify(f"Pinned as “📌 Pin {k}”: it stays when you run again. ⇄ Compare checks it against "
+                        f"another result.", timeout=6)
+
+    @on(Button.Pressed, "#r-unpin")
+    def _unpin(self) -> None:
+        from textual.widgets import TabbedContent
+        res = self.app.query_one("#results", TabbedContent)
+        pid = self.id
+
+        async def remove() -> None:      # the app removes the tab: a tab can't wait for its own removal
+            await res.remove_pane(pid)
+        self.app.run_worker(remove(), group="unpin")
+
+    @on(Button.Pressed, "#r-compare")
+    def _compare(self) -> None:
+        others = [p for p in self.app.query(ResultPane) if p is not self]
+        if not others:
+            self.app.notify("Run a query first, then compare its result with this pinned one.", severity="warning")
+            return
+        if len(others) == 1:
+            self.app.push_screen(CompareScreen(self, others[0]))
+            return
+        from editor_tools import PickScreen
+
+        def picked(pid) -> None:
+            other = next((p for p in others if p.id == pid), None)
+            if other:
+                self.app.push_screen(CompareScreen(self, other))
+        self.app.push_screen(PickScreen(f"Compare {self.label_text} with…",
+                                        [(p.id, f"{p.label_text} · {p.total} rows · {first_sql_line(p.stmt)}")
+                                         for p in others]), picked)
 
     @on(Button.Pressed, "#r-chart")
     def show_chart(self) -> None:
@@ -1280,3 +1334,72 @@ class ResultPane(TabPane):
                                                       [None, "my_table"])[1]
         copy_text(self.app, export_text("sql", self.headers, self.rows, table))
         self.app.notify(f"Copied {len(self.rows)} INSERT rows to the clipboard")
+
+
+_PINS = [0]
+
+
+def first_sql_line(stmt: str, width: int = 60) -> str:
+    line = " ".join(stmt.split())
+    return line if len(line) <= width else line[:width - 1] + "…"
+
+
+def _cell(v) -> str:
+    return "NULL" if v is None else str(v)
+
+
+def compare_rows(a_rows, b_rows):
+    """(same, only in A, only in B) — rows compared whole; duplicates counted."""
+    from collections import Counter
+    ca = Counter(tuple(_cell(v) for v in r) for r in a_rows)
+    cb = Counter(tuple(_cell(v) for v in r) for r in b_rows)
+    return sum((ca & cb).values()), list((ca - cb).elements()), list((cb - ca).elements())
+
+
+class CompareScreen(ModalScreen[None]):
+    """Two results side by side: how many rows match, and the rows only one of them has."""
+
+    BINDINGS = [Binding("escape", "dismiss(None)", "Close")]
+
+    def __init__(self, a: "ResultPane", b: "ResultPane") -> None:
+        super().__init__()
+        self.a, self.b = a, b
+
+    def compose(self) -> ComposeResult:
+        a, b = self.a, self.b
+        same, only_a, only_b = compare_rows(a.rows, b.rows)
+        with Vertical(classes="dialog", id="cmp-dialog"):
+            yield Static(Text(f"{a.label_text}  ⇄  {b.label_text}", style="bold"))
+            yield Static(Text.assemble(("A  ", f"bold {design.CORAL}"), (first_sql_line(a.stmt, 400) + "\n", design.MUTED),
+                                       ("B  ", f"bold {design.BLUE}"), (first_sql_line(b.stmt, 400), design.MUTED)))
+            if not only_a and not only_b and a.headers == b.headers:
+                verdict = Text(f"✓ The same rows ({same})", style=f"bold {design.GREEN}")
+            else:
+                verdict = Text.assemble((f"{same} rows in both · ", design.TEXT),
+                                        (f"{len(only_a)} only in A", f"bold {design.CORAL}"), (" · ", design.MUTED),
+                                        (f"{len(only_b)} only in B", f"bold {design.BLUE}"))
+            yield Static(verdict, id="cmp-verdict")
+            notes = []
+            if a.headers != b.headers:
+                notes.append(f"The columns differ: A has {', '.join(a.headers)}; B has {', '.join(b.headers)}.")
+            for side, p in (("A", a), ("B", b)):
+                if p.total > len(p.rows):
+                    notes.append(f"{side} shows only its first {len(p.rows)} of {p.total} rows; only those are compared.")
+            if notes:
+                yield Static(Text("\n".join(notes), style=design.YELLOW))
+            with Horizontal(id="cmp-sides"):
+                for side, rows, colour, head in (("A", only_a, design.CORAL, a.headers),
+                                                 ("B", only_b, design.BLUE, b.headers)):
+                    with Vertical(classes="cmp-side"):
+                        yield Static(Text(f"Only in {side} ({len(rows)})", style=f"bold {colour}"))
+                        t = DataTable(zebra_stripes=True, cursor_type="row", id=f"cmp-{side.lower()}")
+                        t.add_columns(*head)
+                        for r in rows[:1000]:
+                            t.add_row(*(r + ("",) * (len(head) - len(r)))[:len(head)])
+                        yield t
+            with Horizontal(classes="buttons"):
+                yield Button("Close", variant="primary", id="cmp-close")
+
+    @on(Button.Pressed, "#cmp-close")
+    def _close(self) -> None:
+        self.dismiss(None)

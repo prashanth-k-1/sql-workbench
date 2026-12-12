@@ -13,8 +13,10 @@ from pathlib import Path
 from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
-from textual.containers import Horizontal
-from textual.widgets import Button, DataTable, Label, OptionList, Static, TabPane
+from textual.binding import Binding
+from textual.containers import Horizontal, Vertical
+from textual.screen import ModalScreen
+from textual.widgets import Button, DataTable, Input, Label, OptionList, Static, TabPane
 from textual.widgets.option_list import Option
 
 from paths import DATA as HERE
@@ -106,6 +108,84 @@ def statement_span(text: str, offset: int) -> tuple[int, int] | None:
             if a <= offset <= b + 1:
                 return pick
     return pick
+
+
+# :name parameters. Strings, quoted names and comments are skipped; so are PostgreSQL's ::casts,
+# MySQL's := and a:b with a word right before the colon.
+_PARAM_SCAN = re.compile(r"'(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`|--[^\n]*|#[^\n]*|/\*.*?\*/"
+                         r"|(?<![:\w]):([A-Za-z_]\w*)", re.S)
+
+
+def param_names(sql: str) -> list[str]:
+    """The :name parameters in the SQL, in order, each once."""
+    seen: list[str] = []
+    for m in _PARAM_SCAN.finditer(sql):
+        if m.group(1) and m.group(1) not in seen:
+            seen.append(m.group(1))
+    return seen
+
+
+def param_literal(raw: str, mysql: bool = True) -> str:
+    """What a typed value becomes in SQL: numbers and NULL as they are, 'quoted' text kept, else quoted."""
+    v = raw.strip()
+    if re.fullmatch(r"[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?", v) or v.upper() in ("NULL", "TRUE", "FALSE"):
+        return v
+    if len(v) >= 2 and v[0] == v[-1] == "'":
+        return v
+    v = raw.replace("\\", "\\\\") if mysql else raw
+    return "'" + v.replace("'", "''") + "'"
+
+
+def fill_params(sql: str, values: dict[str, str], mysql: bool = True) -> str:
+    def sub(m: re.Match) -> str:
+        name = m.group(1)
+        return param_literal(values[name], mysql) if name and name in values else m.group(0)
+    return _PARAM_SCAN.sub(sub, sql)
+
+
+class ParamScreen(ModalScreen[dict | None]):
+    """Asks for the value of each :name parameter before a run; remembers the last values."""
+
+    BINDINGS = [Binding("escape", "dismiss(None)", "Cancel")]
+
+    def __init__(self, names: list[str], last: dict[str, str]) -> None:
+        super().__init__()
+        self.names, self.last = names, last
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog", id="pm-dialog"):
+            yield Static(Text("Values for this query", style="bold"))
+            yield Static(Text("Numbers and NULL go in as they are; anything else becomes a quoted text value.",
+                              style=design.MUTED))
+            for n in self.names:
+                yield Label(f":{n}")
+                yield Input(value=self.last.get(n, ""), id=f"pm-{n}")
+            with Horizontal(classes="buttons"):
+                yield Button("Run", variant="primary", id="pm-run")
+                yield Button("Cancel", id="pm-cancel")
+
+    def on_mount(self) -> None:
+        self.query_one(f"#pm-{self.names[0]}", Input).focus()
+
+    def values(self) -> dict[str, str]:
+        return {n: self.query_one(f"#pm-{n}", Input).value for n in self.names}
+
+    @on(Input.Submitted)
+    def _next(self, event: Input.Submitted) -> None:
+        ids = [f"pm-{n}" for n in self.names]
+        i = ids.index(event.input.id)
+        if i + 1 < len(ids):
+            self.query_one(f"#{ids[i + 1]}", Input).focus()
+        else:
+            self.dismiss(self.values())
+
+    @on(Button.Pressed, "#pm-run")
+    def _run(self) -> None:
+        self.dismiss(self.values())
+
+    @on(Button.Pressed, "#pm-cancel")
+    def _cancel(self) -> None:
+        self.dismiss(None)
 
 
 def first_line(stmt: str, width: int = 100) -> str:

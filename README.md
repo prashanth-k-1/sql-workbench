@@ -52,6 +52,11 @@ The installer also builds **SQL.app**, sql's own window. Open it from Launchpad 
 - ⌥↵ runs the statement at the cursor, ⌥R the whole file, **⤼ Run new** skips statements that already worked
 - Results grid you can edit, sort, filter, export (CSV, JSON, SQL INSERTs) and open as a form
 - 📈 **Charts**: any result with numbers becomes a bar or line chart, right in the window
+- 📌 **Pin a result** so the next run doesn't replace it, then **⇄ Compare** it with a new result: the
+  rows only one of them has, and how many match (handy before and after an UPDATE or a query change)
+- **Query parameters**: write `WHERE city = :city` and sql asks for the value when you run it, and
+  remembers it for next time. Text in quotes, comments and PostgreSQL `::casts` are left alone
+- **Auto-save**: files save themselves a second after you stop typing (turn off in ☰ More)
 - Snippets: type `sel`, `ins`, `upd`, `join`, `grp`… and press Tab
 
 **Understanding queries and errors**
