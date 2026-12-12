@@ -67,6 +67,8 @@ def text_table(headers: list[str], rows, total: int) -> list[Text]:
         out.append(t)
     out.append(Text(sep, style=design.MUTED))
     more = f" (showing {len(rows)})" if total > len(rows) else ""
+    for t in out:                 # a table line never wraps: it scrolls sideways instead
+        t.no_wrap, t.overflow = True, "ignore"
     out.append(Text(f"{total} row{'s' if total != 1 else ''} in set{more}", style=design.GREEN))
     return out
 

@@ -36,6 +36,7 @@ from workbench import (ConfirmScreen, DbTree, ERPane, FormScreen, ImportScreen, 
 
 from rich.style import Style
 from textual.reactive import reactive
+from rich.cells import cell_len
 from rich.text import Text
 from textual import on, work
 from textual.app import App, ComposeResult
@@ -225,6 +226,45 @@ class SqlEditor(TextArea):
         line = self.document.get_line(row)
         raw = re.search(r"[\w`]*$", line[:col]).group(0)
         self.replace(choice, (row, col - len(raw)), (row, col))
+
+
+class OutLog(RichLog):
+    """The Output panel. Long lines wrap to its width; when the width changes (window resized,
+    sidebar hidden) everything is wrapped again instead of keeping the old line breaks.
+    Lines marked no_wrap (text tables) keep their full length and scroll sideways."""
+
+    def __init__(self, **kw) -> None:
+        super().__init__(**kw)
+        self._items: list = []
+        self._width = 0
+
+    def _put(self, content):
+        w = self.scrollable_content_region.width if self._size_known else 0
+        if w and isinstance(content, Text):
+            if content.no_wrap:
+                w = max([w] + [cell_len(line) for line in content.plain.split("\n")])
+            return RichLog.write(self, content, width=w)
+        return RichLog.write(self, content)
+
+    def write(self, content, *a, **kw):
+        self._items.append(content)
+        if len(self._items) > 5000:
+            self._items = self._items[-4000:]
+        return self._put(content) if not a and not kw else super().write(content, *a, **kw)
+
+    def clear(self):
+        self._items = []
+        return super().clear()
+
+    def on_resize(self, event) -> None:
+        w = self.scrollable_content_region.width
+        if w and self._width and w != self._width and self._items:
+            y = self.scroll_y
+            RichLog.clear(self)
+            for it in self._items:
+                self._put(it)
+            self.call_after_refresh(self.scroll_to, y=y, animate=False)
+        self._width = w or self._width
 
 
 class SqlTree(DirectoryTree):
@@ -592,7 +632,8 @@ class SqlPractice(App):
                                          value=1000, allow_blank=False, compact=True, id="limit")
                 with TabbedContent(id="results"):
                     with TabPane(">_ Output", id="out-tab"):
-                        yield RichLog(id="output", wrap=False, markup=False, highlight=False,
+                        # Long lines (errors, messages) wrap to the panel; text tables keep their shape
+                        yield OutLog(id="output", wrap=True, min_width=20, markup=False, highlight=False,
                                       auto_scroll=False)
         with Horizontal(id="footbar"):
             for icon, label, action, key in self.FOOT:
